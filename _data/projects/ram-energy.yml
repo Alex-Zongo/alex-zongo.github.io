@@ -1,0 +1,133 @@
+venue: "AIAA SciTech Forum · 2027"
+affiliation: "The George Washington University · Baylor University · New Mexico State University"
+subtitle: "Traffic management, terminal procedures and arrival energy reserves for battery-electric eVTOL"
+takeaway: "Separation performance and arrival reserves must be assessed alongside the amount of demand served."
+lead: "Regional air mobility could improve connections between nearby cities, rural communities, and airports using battery-electric vertical takeoff and landing aircraft that do not require runways. Realizing these services requires traffic management that preserves separation while leaving each flight enough energy to land with the required reserve. We develop a fast-time simulation that couples a full-envelope tilt-rotor power model with strategic departure management, tactical conflict resolution, and coordinated terminal arrivals and departures."
+demo:
+  type: iframe
+  src: /demos/ram-terminal/index.html
+  height: 1180
+  label: "Interactive demo"
+  caption: "Simulated traffic over 90 minutes of a 130 flights/h demand period on the ten-vertiport Tennessee network with the point-to-point design. Select a vertiport on the network map or in the small multiples to follow arrivals through the terminal procedure, and compare the coordinated terminal procedure with the simplified reference and the CD-RBS and SDR strategies."
+metrics:
+  - value: "0"
+    label: "mean LoS pairs per run within 4 km of a vertiport with the coordinated terminal procedure (point-to-point design), from 19.2–156.2 with the simplified reference"
+  - value: "86.0 → 75.6%"
+    label: "demand served under CD-RBS, simplified reference → coordinated terminal procedure (point-to-point design)"
+  - value: "1.9 → 9.0%"
+    label: "arrivals below the energy reserve under CD-RBS, simplified reference → coordinated terminal procedure (point-to-point design)"
+metrics_note: "Ten-vertiport Tennessee network, 130 flights/h demand, means over ten simulation seeds; battery energy increased by 30% at unchanged vehicle mass (prospective scenario)."
+sections:
+  - id: problem
+    nav: "Motivation"
+    eyebrow: "01 / Motivation"
+    title: "Demand served, separation and energy at arrival."
+    text: >
+      Translating eVTOL capabilities into regional air mobility services requires coordinating
+      flights through shared airspace and vertiports while preserving sufficient energy to
+      complete each flight. Strategic conflict management can adjust departure times to account
+      for anticipated conflicts and capacity constraints, and tactical conflict resolution
+      addresses conflicts that remain or develop as the air traffic evolves. Terminal procedures
+      determine how arrivals join holding patterns, proceed to final approach, and share access
+      to a vertiport with departures. The additional distance and airborne waiting time
+      associated with these procedures consume energy and can reduce the reserve remaining at
+      landing.
+    points:
+      - title: "Power model"
+        text: "A full-envelope tilt-rotor eVTOL power formulation that accounts for the changing contributions of wing lift and rotor thrust through vertical flight, transition, and cruise."
+      - title: "Integrated simulation"
+        text: "Strategic departure decisions, tactical conflict resolution, and terminal procedures, with electrical power integrated along each simulated trajectory."
+      - title: "Assessment"
+        text: "How airspace design, demand rate, strategic conflict management, and vertiport operating rules affect demand served, delay, separation violations, and arrival reserves."
+  - id: procedure
+    nav: "Terminal procedure"
+    eyebrow: "02 / Coordinated terminal arrivals and departures"
+    title: "Holding positions, defined entry and exit paths, and a shared final approach course."
+    text: >
+      The terminal procedure connects incoming routes to a shared final approach course through
+      a holding pattern. An initial approach fix (IAF) lies 4 km from each vertiport. Each holding
+      eVTOL is assigned a position that moves around the pattern at the prescribed holding speed,
+      and an arrival is assigned an entry point according to its incoming direction. Once
+      established in the lower holding level, an eVTOL can leave the pattern from its inbound
+      straight leg toward the IAF, so ordinary approach release follows the order in which
+      eVTOLs reach the exit window. Departures initially fly perpendicular to the final approach
+      course, away from the holding pattern, and remain below 163 m AGL within 4 km of the
+      vertiport.
+    figure:
+      src: "/images/ram-energy/fig_procedure.svg"
+      max_width: 600
+      alt: "Plan view and vertical profile of the coordinated terminal procedure: vertiport, final approach course to the initial approach fix, holding pattern beside the final approach course with two entry points, exit window, and departures perpendicular to the final approach course."
+      caption: "Coordinated terminal procedure. (1) Entry within 16 km of the destination, (2) entry point by incoming direction, (3) holding positions, (4) exit window toward the IAF, (5) shared final approach course, (6) departure. Holding at 300 m AGL, overflow level at 437 m."
+  - id: results
+    nav: "Results"
+    eyebrow: "03 / Results"
+    title: "Fewer separation violations near vertiports, at a cost in throughput and reserve."
+    text: >
+      The coordinated terminal procedure substantially reduced separation violations near
+      vertiports across all evaluated strategic conflict-management strategies and both airspace
+      designs. With capacity-derived ration-by-schedule (CD-RBS), this reduction came with lower
+      throughput and more arrivals below the required energy reserve than with the simplified
+      terminal procedure. CD-RBS derives its service rate from FATOs, parking gates, and chargers
+      without including the arrival rate imposed by the shared final approach and holding-release
+      rules. State-based departure release (SDR) and its intersection-time-constrained variant
+      (IER) produced less airborne holding and fewer arrivals below reserve, but served
+      substantially less demand.
+    figure:
+      src: "/images/ram-energy/fig_proc_tradeoff.png"
+      alt: "Four bar panels comparing the simplified reference (hatched) and the coordinated terminal procedure (solid) for SDR and CD-RBS under both airspace designs."
+      caption: "Simplified reference (hatched) and coordinated terminal procedure (solid) at 130 flights/h: LoS pairs within and beyond 4 km of the nearest vertiport, demand served, and arrivals below reserve. Means over ten seeds."
+  - id: throughput
+    nav: "Throughput"
+    eyebrow: "04 / Throughput and delay under increasing demand"
+    title: "Throughput peaks at 130 flights/h, then decreases."
+    text: >
+      Under CD-RBS with the point-to-point design, throughput closely follows demand at the
+      lower rates, then reaches a maximum of 98.0 flights/h at a demand rate of 130 flights/h
+      and decreases to 82.1 flights/h when demand reaches 180 flights/h. The structured-route
+      design reaches a maximum of 88.5 flights/h. Beyond the observed throughput peak,
+      additional requests produce longer waiting and fewer completed flights in both airspace
+      designs. The reference sweeps without coordinated terminal rules reach higher peaks of
+      111.0 and 93.3 flights/h.
+    figure:
+      src: "/images/ram-energy/fig_vhatt_demand.svg"
+      alt: "Throughput, LoS pairs and ground delay against demand rate under CD-RBS for both airspace designs."
+      caption: "Throughput, LoS pairs per simulated run, and ground delay against demand rate under CD-RBS with the coordinated terminal procedure. Means over ten seeds; bands show one standard deviation."
+  - id: conflicts
+    nav: "Remaining conflicts"
+    eyebrow: "05 / Spatial and flight-phase distribution"
+    title: "The remaining violations mainly involve traffic before final approach."
+    text: >
+      Under the point-to-point design, about 64% of the remaining LoS pairs occur 4–10 km from
+      the nearest vertiport and 92% within the broader 4–20 km interval; no LoS is recorded
+      within 4 km. The 4 km boundary identifies the IAF distance, so encounters beyond it can
+      still involve arrivals converging toward their terminal entry points. Holding contributes
+      only 0.2 LoS observations per simulated run in either airspace design, and no
+      approach-phase observations are recorded.
+    figure:
+      src: "/images/ram-energy/fig_where_vhatt.svg"
+      alt: "Flight phase, distance band and nearest vertiport of the remaining LoS pairs under CD-RBS."
+      caption: "Remaining LoS pairs under CD-RBS at 130 flights/h: (a) flight phase of each eVTOL, (b) distance to the nearest vertiport, (c) nearest vertiport."
+  - id: network
+    nav: "Setting"
+    eyebrow: "06 / Study setting"
+    title: "A ten-vertiport Tennessee network under two airspace designs."
+    text: >
+      Flight requests are sampled from the feasible origin–destination pairs of each airspace
+      design. A pair is feasible when an unimpeded flight, including the terminal procedure,
+      fits within the available battery energy with the required reserve. The study evaluates a
+      30% increase in battery energy at unchanged vehicle mass, which represents a prospective
+      scenario and does not establish a pack with the assumed energy, power, thermal, and
+      lifetime characteristics.
+    figure:
+      src: "/images/ram-energy/fig_net_scenario_vxv.svg"
+      alt: "Point-to-point and structured-route airspace designs over the ten Tennessee vertiports, showing the connections that receive demand."
+      caption: "Point-to-point (left) and structured-route (right) airspace designs; only feasible connections receive demand."
+    details:
+      - title: "Live situation display"
+        text: "The code repository includes a live situation display of the simulation (research/viewer/tigar) that shows the terminal procedure at each vertiport; it runs locally with the command given in the repository README."
+      - title: "Limitations"
+        text: "The study uses one synthetic ten-vertiport network, uniformly sampled feasible connections, unconstrained aircraft availability, and no empty repositioning. The fixed terminal geometry, no-wind conditions, and deterministic flight execution omit operational uncertainty and local airspace constraints. These findings apply to the simulated scenarios and require further evaluation across networks, demand patterns, and terminal procedures before operational use."
+      - title: "Future work"
+        text: "These findings motivate departure scheduling that accounts for predicted terminal arrival times, required approach spacing, and how long each eVTOL can remain in airborne holding while retaining enough energy to land with the required reserve. The residual LoS distribution also points to coordination of converging traffic before holding entry as a distinct need."
+acknowledgement: "This material is based upon work supported by the NASA Aeronautics Research Mission Directorate (ARMD) University Leadership Initiative (ULI) under cooperative agreement number 80NSSC25M7141."
+figures_credit: "Figures and the interactive demo are generated from the simulation in the code repository."
