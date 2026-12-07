@@ -58,9 +58,27 @@ sections:
       max_width: 600
       alt: "Plan view and vertical profile of the coordinated terminal procedure: vertiport, final approach course to the initial approach fix, holding pattern beside the final approach course with two entry points, exit window, and departures perpendicular to the final approach course."
       caption: "Coordinated terminal procedure. (1) Entry within 16 km of the destination, (2) entry point by incoming direction, (3) holding positions, (4) exit window toward the IAF, (5) shared final approach course, (6) departure. Holding at 300 m AGL, overflow level at 437 m."
+  - id: display
+    nav: "Live display"
+    eyebrow: "03 / Live situation display"
+    title: "The simulation as a controller would see it."
+    text: >
+      The code repository includes a situation display that runs the simulation live: targets
+      with velocity leaders, coloured by flight phase and by stage in the terminal procedure,
+      with each vertiport's holding pattern, holding positions, entry points, exit window and
+      final approach course. The recording below flies over the Tennessee network and then
+      into two vertiports while arrivals hold, leave from the exit window and land in trail.
+    media:
+      type: video
+      src: "/images/ram-energy/tigar_tour.mp4"
+      poster: "/images/ram-energy/tigar_tour.jpg"
+      controls: true
+      alt: "Recording of the situation display: the Tennessee network with live traffic, then close-ups of the terminal procedure at two vertiports."
+      label: "Situation display"
+      caption: "Recorded from the display while the simulation runs: ten vertiports at 130 flights/h, 60 times real time over the network and 30 times real time at the vertiports. Run it locally from the repository README."
   - id: results
     nav: "Results"
-    eyebrow: "03 / Results"
+    eyebrow: "04 / Results"
     title: "Fewer separation violations near vertiports, at a cost in throughput and reserve."
     text: >
       The coordinated terminal procedure substantially reduced separation violations near
@@ -78,7 +96,7 @@ sections:
       caption: "Simplified reference (hatched) and coordinated terminal procedure (solid) at 130 flights/h: LoS pairs within and beyond 4 km of the nearest vertiport, demand served, and arrivals below reserve. Means over ten seeds."
   - id: throughput
     nav: "Throughput"
-    eyebrow: "04 / Throughput and delay under increasing demand"
+    eyebrow: "05 / Throughput and delay under increasing demand"
     title: "Throughput peaks at 130 flights/h, then decreases."
     text: >
       Under CD-RBS with the point-to-point design, throughput closely follows demand at the
@@ -94,7 +112,7 @@ sections:
       caption: "Throughput, LoS pairs per simulated run, and ground delay against demand rate under CD-RBS with the coordinated terminal procedure. Means over ten seeds; bands show one standard deviation."
   - id: conflicts
     nav: "Remaining conflicts"
-    eyebrow: "05 / Spatial and flight-phase distribution"
+    eyebrow: "06 / Spatial and flight-phase distribution"
     title: "The remaining violations mainly involve traffic before final approach."
     text: >
       Under the point-to-point design, about 64% of the remaining LoS pairs occur 4–10 km from
@@ -109,7 +127,7 @@ sections:
       caption: "Remaining LoS pairs under CD-RBS at 130 flights/h: (a) flight phase of each eVTOL, (b) distance to the nearest vertiport, (c) nearest vertiport."
   - id: network
     nav: "Setting"
-    eyebrow: "06 / Study setting"
+    eyebrow: "07 / Study setting"
     title: "A ten-vertiport Tennessee network under two airspace designs."
     text: >
       Flight requests are sampled from the feasible origin–destination pairs of each airspace
@@ -123,8 +141,6 @@ sections:
       alt: "Point-to-point and structured-route airspace designs over the ten Tennessee vertiports, showing the connections that receive demand."
       caption: "Point-to-point (left) and structured-route (right) airspace designs; only feasible connections receive demand."
     details:
-      - title: "Live situation display"
-        text: "The code repository includes a live situation display of the simulation (research/viewer/tigar) that shows the terminal procedure at each vertiport; it runs locally with the command given in the repository README."
       - title: "Limitations"
         text: "The study uses one synthetic ten-vertiport network, uniformly sampled feasible connections, unconstrained aircraft availability, and no empty repositioning. The fixed terminal geometry, no-wind conditions, and deterministic flight execution omit operational uncertainty and local airspace constraints. These findings apply to the simulated scenarios and require further evaluation across networks, demand patterns, and terminal procedures before operational use."
       - title: "Future work"
