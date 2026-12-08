@@ -6,9 +6,11 @@ lead: "A controller instruction changes an aircraft's next minute of flight befo
 demo:
   type: iframe
   src: /demos/atc-traj/index.html
-  height: 980
+  autoheight: true
+  height: 1100
   label: "Interactive demo"
-  caption: "Static version: every prediction was computed in advance on held-out recorded flights with synthetic transmissions, using the paper's models (first training run). Live sector: transmissions arrive on a shared frequency, the addressed aircraft is identified across the aircraft, and its 50% and 90% regions are drawn at +20, +40 and +60 s. Try a transmission and Compare models: switch semantic models and trajectory predictors. Scroll on a plot to zoom. To type your own transmissions, run the demo locally from the repository."
+  alt: "Interactive demo: recorded flights on one day, synthetic controller transmissions, and the model's predictions"
+  caption: "The live sector replays a few recorded flights from one day while synthetic controller transmissions arrive on their shared frequency. For each transmission the model picks the aircraft it is meant for, predicts the next 60 s of every aircraft, and the view follows the picked aircraft so its prediction can be compared with the path it then flew. The other tabs show one transmission at a time and compare models. Every prediction here was computed in advance with the paper's models; to type your own transmissions, run the demo from the repository."
 metrics:
   - value: "92%"
     label: "of the improvement that the true instruction gives over ADS-B-only prediction, kept from an imperfect transcript (synthetic test set)"

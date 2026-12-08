@@ -95,6 +95,10 @@
 .research-project__embed { position: relative; width: 100%; aspect-ratio: 16 / 9; border: 1px solid var(--global-border-color); border-radius: 6px; overflow: hidden; background: var(--global-surface-color); }
 .research-project__embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .research-project__embed--interactive { aspect-ratio: auto; height: var(--embed-height, 520px); }
+/* An embedded page that sizes itself: no frame, no inner scroll, the full article width */
+.research-project__embed--auto { aspect-ratio: auto; height: auto; border: 0; border-radius: 0; overflow: visible; background: transparent; }
+.research-project__embed--auto iframe { position: static; display: block; width: 100%; border: 0; }
+.research-project__overview .research-project__media--iframe { max-width: 1080px; }
 .research-project__widget { padding: 16px; border: 1px solid var(--global-border-color); border-radius: 6px; background: var(--global-surface-color); text-align: left; }
 
 /* Equation callout */

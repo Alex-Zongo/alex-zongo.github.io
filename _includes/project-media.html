@@ -19,9 +19,24 @@
       <iframe src="https://www.youtube-nocookie.com/embed/{{ media.src }}" title="{{ media.alt | default: media.caption | escape }}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
     </div>
   {% when 'iframe' %}
+    {% if media.autoheight %}
+    <div class="research-project__embed research-project__embed--auto">
+      <iframe src="{{ media.src | relative_url }}" title="{{ media.alt | default: media.caption | escape }}" scrolling="no" data-autoheight style="height: {{ media.height | default: 900 }}px"></iframe>
+    </div>
+    <script>
+      /* the embedded page reports its content height; the frame takes it, so the demo scrolls with the page */
+      window.addEventListener("message", function (e) {
+        if (!e.data || e.data.type !== "atc-demo-height") return;
+        document.querySelectorAll("iframe[data-autoheight]").forEach(function (f) {
+          if (f.contentWindow === e.source) f.style.height = Math.max(400, Math.ceil(e.data.height)) + "px";
+        });
+      });
+    </script>
+    {% else %}
     <div class="research-project__embed research-project__embed--interactive" style="--embed-height: {{ media.height | default: 520 }}px">
       <iframe src="{{ media.src | relative_url }}" title="{{ media.alt | default: media.caption | escape }}" loading="lazy"></iframe>
     </div>
+    {% endif %}
   {% when 'figure' %}
     <div class="research-project__anim">{% include figures/{{ media.src }}.html %}</div>
   {% when 'widget' %}
