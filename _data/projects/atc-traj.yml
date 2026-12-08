@@ -1,8 +1,8 @@
 venue: "Manuscript in preparation · 2026"
 affiliation: "UC Berkeley (CITRIS) · The George Washington University"
-subtitle: "Predicting aircraft motion from ADS-B and imperfectly recognized controller speech"
+subtitle: "Generative prediction of aircraft motion from ADS-B and imperfectly transcribed controller speech"
 takeaway: "Where will the aircraft go, given what the controller said?"
-lead: "A controller instruction changes an aircraft's next minute of flight before any sensor sees it. Speech recognizers mishear callsigns, numbers and turn directions, so we treat each transcribed transmission as uncertain evidence: estimate which structured instructions it supports, including whether it addresses this aircraft at all, then predict the trajectory under each."
+lead: "Controller instructions often decide how an aircraft maneuvers, before any change appears in surveillance data. We study whether generative trajectory prediction improves when it is conditioned on transcripts of controller speech. Those transcripts come from speech recognizers that can misstate both the instruction and the aircraft it is for. A semantic belief model estimates which instructions the transcript supports, including whether it addresses this aircraft at all, and a flow-matching model generates the trajectory under each, so the prediction carries both the uncertainty about the instruction and the variation in how aircraft respond."
 demo:
   type: iframe
   src: /demos/atc-traj/index.html
@@ -25,15 +25,17 @@ sections:
     eyebrow: "01 / The problem"
     title: "Instructions arrive as noisy speech."
     text: >
-      Trajectory predictors used in air traffic management extrapolate from surveillance
-      history. They cannot anticipate a turn or a descent that a controller has just issued,
-      because the aircraft has not started it yet. The instruction is on the radio, but a
-      machine only receives it through automatic speech recognition (ASR), which drops and confuses
-      words. Every aircraft on the frequency also hears every transmission, and most transmissions
-      are addressed to someone else.
+      Trajectory predictors trained on surveillance data extrapolate from history. They cannot
+      anticipate a turn or a descent that a controller has just instructed, because the aircraft
+      has not started it yet. The instruction is on the radio, but a machine receives it only through
+      automatic speech recognition (ASR), which drops and confuses words. Every aircraft on the
+      frequency also hears every transmission, and most transmissions are addressed to someone
+      else. The prediction therefore faces two kinds of uncertainty.
     points:
-      - title: "What is uncertain"
-        text: "Whether the transmission addresses this aircraft, and which heading, altitude or speed it instructs. A misheard callsign, a lost “left” or “right”, or a wrong digit each changes the trajectory."
+      - title: "Semantic uncertainty"
+        text: "What the transcript says, and whether it addresses this aircraft at all. A misheard callsign, a lost “left” or “right”, or a descent instruction whose altitude was lost each supports several readings, and each reading leads to a different trajectory."
+      - title: "Conditional motion uncertainty"
+        text: "How the aircraft flies a given instruction, if it follows it at all: it can respond late, partially, or not at all within the minute. Response time, aircraft performance, operating conditions and later instructions not yet heard all spread the trajectory, even when the transcript is perfect."
       - title: "What is available"
         text: "The ASR transcript with each word's confidence, the aircraft's own callsign and its last 30 s of ADS-B."
       - title: "What is predicted"
@@ -41,16 +43,16 @@ sections:
   - id: method
     nav: "Method"
     eyebrow: "02 / The approach"
-    title: "Estimate the instruction, then predict under each candidate."
+    title: "Estimate the instruction, then generate the trajectory under each candidate."
     text: >
       A structured instruction representation Z records whether a transmission addresses this
       aircraft and its lateral, vertical and speed instruction. A semantic belief model (SBM)
       reads the transcript, the word confidences, the aircraft's callsign and its history, and
       returns a probability distribution over these representations. A conditional trajectory
-      predictor (CTP), trained with flow matching on 18 trajectory-shape coefficients, samples
-      future trajectories under a given representation. The composed prediction samples 12
-      representations from the belief and 6 trajectories under each, so the uncertainty about
-      the instruction reaches the predicted trajectories.
+      predictor (CTP), a generative model trained with flow matching on 18 trajectory-shape
+      coefficients, samples future trajectories under a given representation. The composed
+      prediction samples 12 representations from the belief and 6 trajectories under each, so it
+      carries both the semantic uncertainty and the conditional motion uncertainty.
     equation: "p(Y \\mid O, X) \\;\\approx\\; \\sum_{Z} q_\\phi(Z \\mid O, X)\\, p_\\theta(Y \\mid X, Z)"
     equation_note: "Y: future trajectory. O: transcript with word confidences. X: surveillance history, aircraft state and callsign. Z: structured instruction representation."
     figure:
@@ -127,9 +129,10 @@ sections:
     text: >
       On 5,000 held-out trajectory segments with simulated recognition errors, the composed
       prediction keeps 92% of the improvement that the semantic label, the instruction each
-      synthetic transmission was generated from, gives over ADS-B-only prediction. It also beats
-      conditioning on the single most probable instruction in every training run, mostly on the
-      transmissions whose most probable instruction is wrong.
+      synthetic transmission was generated from, gives over ADS-B-only prediction. It outperforms a
+      variant that conditions the trajectory model on the transcript directly, without the structured
+      representation. It also beats conditioning on the single most probable instruction in every
+      training run, mostly on the transmissions whose most probable instruction is wrong.
     table:
       caption: "Energy score (m, lower is better) on own-aircraft maneuver instructions and over all transmission categories. Means over three training runs, ± standard deviation."
       headers: ["Prediction", "Own-aircraft maneuver instructions", "All transmissions"]
@@ -165,7 +168,8 @@ sections:
       The limits are clear as well. Tower transmissions carry takeoff and landing clearances that
       the representation does not cover, and there ADS-B-only prediction is better. The vertical
       score does not improve overall, and the predictions are overconfident: nominal 90% intervals
-      contain 81% of flown positions. The evaluation set belongs to a research collaboration and is
+      contain 81% of flown positions, so the uncertainty needs further calibration before
+      operational use. The evaluation set belongs to a research collaboration and is
       not released; only aggregate results are reported.
     figure:
       src: "/images/atc-traj/fig_real_gains.svg"
