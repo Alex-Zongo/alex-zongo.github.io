@@ -1,0 +1,64 @@
+<svg class="fig" viewBox="0 0 480 300" role="img" aria-labelledby="fig-atcs-t fig-atcs-d">
+  <title id="fig-atcs-t">Trajectory prediction conditioned on a transcribed ATC instruction (schematic)</title>
+  <desc id="fig-atcs-d">A controller's turn instruction arrives through speech recognition, and one number in it is uncertain. The model predicts a spread of trajectories for each possible reading, and the spread within each group reflects how differently pilots fly the same instruction.</desc>
+  <rect class="fig-panel" x="1" y="1" width="478" height="298" rx="10"/>
+  <g class="fig-grid">
+    <path d="M0 60H480M0 120H480M0 180H480M0 240H480M80 0V300M160 0V300M240 0V300M320 0V300M400 0V300"/>
+  </g>
+
+  <!-- transcript -->
+  <g class="fig-turn fig-turn--atc"><rect x="18" y="18" width="250" height="30" rx="6"/>
+    <text class="fig-mono" x="28" y="37" xml:space="preserve">ATC  turn left heading two</text>
+    <text class="fig-mono fig-atcs-a" x="188" y="37">seven</text><text class="fig-mono fig-atcs-b" x="188" y="37">four</text>
+    <text class="fig-mono" x="224" y="37">zero</text>
+  </g>
+  <text class="fig-label fig-muted" x="20" y="64">speech recognition is unsure of one word</text>
+
+  <!-- flown track so far -->
+  <path class="fig-route" d="M20 220 L104 220"/>
+
+  <!-- reading A: shallow turn -->
+  <g class="fig-atcs-fan fig-atcs-fan--a">
+    <animate attributeName="opacity" values="1;1;0.18;0.18;1" keyTimes="0;0.42;0.5;0.92;1" dur="10s" repeatCount="indefinite"/>
+    <path d="M112 220 C200 220 290 180 456 150"/>
+    <path d="M112 220 C205 220 295 186 456 164"/>
+    <path d="M112 220 C210 220 300 194 456 178"/>
+    <path d="M112 220 C200 220 285 176 456 138"/>
+  </g>
+  <!-- reading B: tighter turn -->
+  <g class="fig-atcs-fan fig-atcs-fan--b">
+    <animate attributeName="opacity" values="0.18;0.18;1;1;0.18" keyTimes="0;0.42;0.5;0.92;1" dur="10s" repeatCount="indefinite"/>
+    <path d="M112 220 C190 220 250 190 270 96"/>
+    <path d="M112 220 C195 220 262 196 292 104"/>
+    <path d="M112 220 C185 220 240 184 250 92"/>
+    <path d="M112 220 C200 220 272 202 312 116"/>
+  </g>
+
+  <!-- aircraft -->
+  <g class="fig-ac fig-ac--blue" transform="translate(104 220)">
+    <circle class="fig-pulse" r="6"><animate attributeName="r" values="6;30" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.55;0" dur="2s" repeatCount="indefinite"/></circle>
+    <circle class="fig-ring" r="16"/>
+    <path class="fig-plane" d="M8 0 L-6 -6 L-3 0 L-6 6Z"/>
+  </g>
+
+  <!-- legend -->
+  <g class="fig-legend" transform="translate(18 268)">
+    <line class="fig-atcs-key fig-atcs-key--a" x1="0" y1="0" x2="18" y2="0"/><text class="fig-label" x="24" y="4">if it said "seven"</text>
+    <line class="fig-atcs-key fig-atcs-key--b" x1="136" y1="0" x2="154" y2="0"/><text class="fig-label" x="160" y="4">if it said "four"</text>
+    <text class="fig-label fig-muted" x="270" y="4">spread: how pilots fly it</text>
+  </g>
+
+  <style>
+    .fig-atcs-fan path { fill: none; stroke-width: 1.6; stroke-linecap: round; opacity: 0.75; }
+    .fig-atcs-fan--a path, .fig-atcs-key--a { stroke: var(--fig-blue); }
+    .fig-atcs-fan--b path, .fig-atcs-key--b { stroke: var(--fig-purple); }
+    .fig-atcs-key { stroke-width: 2; }
+    .fig .fig-atcs-a { fill: var(--fig-blue); font-weight: 650; }
+    .fig .fig-atcs-b { fill: var(--fig-purple); font-weight: 650; }
+    .fig-atcs-a { animation: fig-atcs-a 10s infinite; }
+    .fig-atcs-b { animation: fig-atcs-b 10s infinite; }
+    @keyframes fig-atcs-a { 0%, 42% { opacity: 1; } 50%, 92% { opacity: 0; } 100% { opacity: 1; } }
+    @keyframes fig-atcs-b { 0%, 42% { opacity: 0; } 50%, 92% { opacity: 1; } 100% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .fig-atcs-a, .fig-atcs-b { animation: none; } .fig .fig-atcs-b { opacity: 0; } }
+  </style>
+</svg>

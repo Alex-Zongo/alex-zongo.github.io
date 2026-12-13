@@ -17,7 +17,7 @@ redirect_from:
 
 I am a PhD candidate in [**Mechanical and Aerospace Engineering**](https://mae.engineering.gwu.edu/) at [**The George Washington University**](https://www.gwu.edu/), advised by Prof. [**Peng Wei**](https://web.seas.gwu.edu/pwei/) in the **Intelligent Aerospace Systems Lab (IASL)**. In Summer 2026 I was a Visiting Researcher at **UC Berkeley** ([CITRIS and the Banatao Institute](https://citris-uc.org/)) with Prof. [**Alexandre Bayen**](https://bayen.berkeley.edu/alex-bayen), working on multi-modal aircraft trajectory prediction.
 
-My research asks how learned decision-makers, such as reinforcement learning policies and language models, can be trusted in safety-critical multi-agent systems. I work on separation assurance for drones and advanced air mobility, with theory (adversarial robustness bounds), algorithms (multi-agent RL and runtime safety filters), and closed-loop evaluation in air traffic simulation.
+My research asks how learned decision-makers, such as reinforcement learning policies and generative AI, can be trusted in safety-critical multi-agent systems. I work on separation assurance for drones and advanced air mobility, with theory (adversarial robustness bounds), algorithms (multi-agent RL and runtime safety filters), and closed-loop evaluation in air traffic simulation.
 
 Before GWU, I earned a master's in Control Science and Engineering at [**Tsinghua University**](https://www.tsinghua.edu.cn/en/), where I worked on reinforcement learning for fault-tolerant flight control, and a B.S. in Aircraft Design and Engineering at [**Beihang University (BUAA)**](https://ev.buaa.edu.cn/), after earlier studies at [**National Cheng Kung University**](https://web.ncku.edu.tw/index.php?Lang=en). Full details are in my [CV]({{ '/files/cv.pdf' | relative_url }}).
 
@@ -38,7 +38,7 @@ Before GWU, I earned a master's in Control Science and Engineering at [**Tsinghu
 
 <div class="tl" markdown="1">
 <span class="tl__date">Nov 2026</span>
-<div class="tl__body" markdown="span">Released the [project page]({{ '/publication/atc-trajectory-prediction' | relative_url }}), [code](https://github.com/Alex-Zongo/atc-trajectory-prediction), and an interactive demo for *Generative Aircraft Trajectory Prediction with Flow Matching Conditioned on Air Traffic Control Transcription*, from my visiting research at **UC Berkeley**. The model predicts an aircraft's next minute of flight from ADS-B and an imperfectly transcribed controller instruction. Manuscript in preparation.</div>
+<div class="tl__body" markdown="span">Released the [project page]({{ '/publication/atc-trajectory-prediction' | relative_url }}), [code](https://github.com/Alex-Zongo/atc-trajectory-prediction), and an interactive demo for *Generative Aircraft Trajectory Prediction with Flow Matching Conditioned on Air Traffic Control Transcription*, from my visiting research at **UC Berkeley**. The model predicts an aircraft's next minute of flight from ADS-B and an imperfectly transcribed air traffic control advisory. Manuscript in preparation.</div>
 </div>
 
 <div class="tl" markdown="1">

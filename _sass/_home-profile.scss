@@ -172,11 +172,13 @@
 /* Research page */
 .thrust--teal   { --thrust-accent: #23927f; }
 .thrust--coral  { --thrust-accent: #d9583b; }
+.thrust--blue   { --thrust-accent: #3b78c9; }
 .thrust--purple { --thrust-accent: #7559c2; }
 .thrust--gold   { --thrust-accent: #b9830f; }
 html[data-theme="dark"] {
   .thrust--teal   { --thrust-accent: #3cc3a8; }
   .thrust--coral  { --thrust-accent: #f07a5c; }
+  .thrust--blue   { --thrust-accent: #6aa3ee; }
   .thrust--purple { --thrust-accent: #9f87ea; }
   .thrust--gold   { --thrust-accent: #e6b04a; }
 }
@@ -279,6 +281,7 @@ html[data-theme="dark"] {
   h3 { margin: 0 0 0.3em; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--global-muted-color); }
   p { margin: 0 0 1em; font-size: 0.95rem; line-height: 1.65; }
 }
+.thrust__figures { display: grid; gap: 1.2em; }
 .thrust__figure {
   margin: 0;
   a { display: block; background: #fff; border: 1px solid var(--global-border-color); border-radius: 6px; overflow: hidden; }
