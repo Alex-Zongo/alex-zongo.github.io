@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tilt-rotor power model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbf8,#0c1116);--panel:light-dark(#ffffff,#121a22);--ink:light-dark(#16181b,#e6ebf0);
+--ink2:light-dark(#4a5058,#a3adb8);--ink3:light-dark(#7a818a,#6f7a86);--rule:light-dark(#d9dcd6,#24303b);
+--sky1:light-dark(#e4eef8,#0f1a26);--sky2:light-dark(#fbfbf8,#0c1116);
+--ind:light-dark(#2f6db5,#79aaf0);--ax:light-dark(#c46a00,#f2a34a);--prof:light-dark(#138a6b,#4cc9a2);--loss:light-dark(#9aa1aa,#5d6773);
+--acc:light-dark(#c8157a,#f472b6);--air:light-dark(#2f6db5,#8fbcf2)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 Barlow,system-ui,sans-serif;padding:0 max(2vw,12px) 24px}
+h1,h2,h3,.lab{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h2{font-size:26px;margin:28px 0 6px}
+h3{font-size:19px}
+p{margin:.4em 0;max-width:75ch}
+.muted{color:var(--ink2)}
+.small{font-size:14px;color:var(--ink2)}
+.player{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:14px;margin-top:10px}
+@media(max-width:820px){.player{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;height:clamp(280px,44vw,430px);border:1px solid var(--rule);border-radius:6px;overflow:hidden;background:var(--panel)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.ro{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:15px;align-content:start;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:12px}
+.ro .k{color:var(--ink2)}
+.ro .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ro .big{grid-column:1/-1;font:600 30px/1.1 "Barlow Condensed",sans-serif;margin:4px 0 2px}
+.ro .ph{grid-column:1/-1;font:600 20px/1.15 "Barlow Condensed",sans-serif}
+.note{grid-column:1/-1;border-left:3px solid var(--acc);padding:4px 8px;margin-top:8px;font-size:14.5px;min-height:5.5em}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button{font:600 15px Barlow,sans-serif;min-height:40px;padding:0 14px;border:1px solid var(--ink);background:var(--panel);color:var(--ink);border-radius:4px;cursor:pointer}
+button:hover,button.on{border-color:var(--acc);color:var(--acc)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input[type=range]{accent-color:var(--acc);min-height:40px}
+.grow{flex:1}
+.fig{position:relative;height:150px;margin-top:6px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig.tall{height:250px}
+svg text{font:13px Barlow,sans-serif;fill:var(--ink2);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14.5px;margin-top:6px}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.legend i{width:14px;height:10px;border-radius:2px;display:inline-block}
+.area{transition:opacity .2s}
+.dim .area{opacity:.18}
+.dim .area.hl{opacity:1}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px;margin-top:12px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:12px 14px;border-top:4px solid var(--c,var(--ink3));cursor:default}
+.card:hover{box-shadow:0 0 0 2px var(--c,var(--ink3))}
+.card .eq{overflow-x:auto;padding:4px 0;font-size:15px}
+.card .live{font-variant-numeric:tabular-nums;font-size:14.5px;color:var(--ink2);border-top:1px solid var(--rule);padding-top:6px;margin-top:6px}
+.card .live b{color:var(--ink)}
+.chain{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin-top:12px}
+.chain div{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:8px 10px;flex:1 1 140px}
+.chain b{display:block;font:600 22px "Barlow Condensed",sans-serif}
+.chain .arrow{flex:0 0 auto;border:0;background:none;align-self:center;color:var(--ink3);font-size:20px;padding:0}
+.src{margin-top:18px;font-size:13.5px;color:var(--ink3)}
+</style>
+</head>
+<body>
+<h2 style="margin-top:8px">One mission, flown by the power model</h2>
+<p class="muted">The paper's six-rotor tilt-rotor on a 40 km trip. Nacelle angle, wing share, forces and airflow are computed by the model at every instant.</p>
+<div class="player">
+  <div>
+    <div class="stage"><canvas id="st1" aria-label="Side view of the tilt-rotor aircraft with force arrows and airflow"></canvas></div>
+    <div class="ctl">
+      <button id="play" type="button">Pause</button>
+      <span id="phb" class="ctl" style="margin:0"></span>
+      <input id="scrub" class="grow" type="range" min="0" max="1000" value="0" aria-label="Mission time">
+    </div>
+  </div>
+  <div class="ro" id="ro1" aria-live="polite"></div>
+</div>
+<div class="fig" id="prof"><svg id="profS" role="img" aria-label="Altitude against distance for the mission"></svg></div>
+<div class="legend" id="leg1"></div>
+<div class="fig tall" id="pw1"><svg id="pw1S" role="img" aria-label="Battery power over the mission split into induced, axial, profile and conversion losses"></svg></div>
+<p class="small">Short phases are stretched on the time axis. Airflow in slow motion; heights not to scale.</p>
+
+<h2>From forces to watts, step by step</h2>
+<p class="muted">Level flight. Drag the airspeed; point at a card to highlight its term.</p>
+<div class="player">
+  <div>
+    <div class="stage" style="height:clamp(240px,34vw,340px)"><canvas id="st2" aria-label="Side view of the aircraft in level flight at the chosen airspeed"></canvas></div>
+    <label class="ctl" style="margin:8px 0 0"><span class="lab" style="font-size:17px">Airspeed <b id="vlab"></b></span><input id="vs" class="grow" type="range" min="0" max="85" step="1" value="36"></label>
+  </div>
+  <div>
+    <div class="fig tall" id="sw" style="margin:0;height:100%;min-height:260px"><svg id="swS" role="img" aria-label="Power in level flight against airspeed, by component"></svg></div>
+  </div>
+</div>
+<div class="steps" id="steps">
+  <div class="card" data-hl="" style="--c:var(--ink)">
+    <h3>1. Balance the forces in earth axes</h3>
+    <p>The wing lifts what it can; the rotors supply the rest. The nacelle points along that residual force.</p>
+    <div class="eq">\[\begin{aligned}T_x&=ma+D\cos\gamma+L\sin\gamma\\ T_z&=W_e-L\cos\gamma+D\sin\gamma+D_v\\ T&=\sqrt{T_x^2+T_z^2},\quad \theta=\operatorname{atan2}(T_z,T_x)\end{aligned}\]</div>
+    <div class="live" id="l1"></div>
+  </div>
+  <div class="card" data-hl="" style="--c:var(--acc)">
+    <h3>2. The wing takes over with speed</h3>
+    <p>Lift grows with V² until it carries the full weight.</p>
+    <div class="eq">\[\begin{aligned}L&=\min\!\big(\tfrac12\rho V^2 S\,C_L,\;W_e\cos\gamma\big)\\ C_L&\le C_{L,\max}\end{aligned}\]</div>
+    <div class="live" id="l2"></div>
+  </div>
+  <div class="card" data-hl="ind" style="--c:var(--ind)">
+    <h3>3. Induced power: making thrust by pushing air</h3>
+    <p>Thrust comes from accelerating air. Largest in hover; falls as forward speed brings more air through the disk.</p>
+    <div class="eq">\[\begin{aligned}v_i&=\frac{v_h^2}{\sqrt{v_e^2+(v_a+v_i)^2}},\quad v_h^2=\frac{T}{2\rho A}\\ P_i&=\kappa\,T\,v_i\end{aligned}\]</div>
+    <div class="live" id="l3"></div>
+  </div>
+  <div class="card" data-hl="ax" style="--c:var(--ax)">
+    <h3>4. Axial power: work along the thrust axis</h3>
+    <p>Thrust times the inflow through the disk: drag in cruise, weight in a climb.</p>
+    <div class="eq">\[v_a=V\cos\theta+w\sin\theta,\quad P_a=\frac{T\,v_a}{\eta_p(J)}\]</div>
+    <div class="live" id="l4"></div>
+  </div>
+  <div class="card" data-hl="prof" style="--c:var(--prof)">
+    <h3>5. Profile power: spinning the blades</h3>
+    <p>Blade friction, growing with tip speed cubed. The rotors slow down in cruise.</p>
+    <div class="eq">\[\begin{aligned}P_0&=\frac{\sigma C_{d}}{8}\big(1+k\mu^2\big)\rho A V_{tip}^3\\ \mu&=v_e/V_{tip}\end{aligned}\]</div>
+    <div class="live" id="l5"></div>
+  </div>
+  <div class="card" data-hl="loss" style="--c:var(--loss)">
+    <h3>6. From rotor shaft to battery</h3>
+    <p>Drivetrain and inverter losses, then the battery's internal resistance.</p>
+    <div class="eq">\[\begin{aligned}P_{shaft}&=(P_i+P_a+P_0)/\eta_{mech}\\ P_{el}&=P_{shaft}/(\eta_m\eta_{esc})+P_{hotel}\\ P_{el}&=V_{oc}I-I^2R,\quad P_{drawn}=V_{oc}I\end{aligned}\]</div>
+    <div class="live" id="l6"></div>
+  </div>
+</div>
+<div class="chain" id="chain"></div>
+<p class="src" id="src"></p>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const PH = ['Vertical takeoff','Transition to wing-borne flight','Climb','Cruise','Descent','Transition to rotor-borne flight','Vertical landing'];
+const PHS = ['Takeoff','Transition','Climb','Cruise','Descent','Transition','Landing'];
+const G0 = 9.80665, KT = 1.943844, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let C = {};
+function colors() { const s = getComputedStyle(document.documentElement); for (const k of ['bg','panel','ink','ink2','ink3','rule','sky1','sky2','ind','ax','prof','loss','acc','air']) { const t = document.createElement('i'); t.style.color = `var(--${k})`; document.body.appendChild(t); C[k] = getComputedStyle(t).color; t.remove(); } }
+colors(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { colors(); drawStatic(); });
+const post = () => parent.postMessage({type:'atc-demo-height', height:Math.ceil(document.documentElement.scrollHeight)}, '*');
+try { renderMathInElement(document.body, {delimiters:[{left:'\\[', right:'\\]', display:true}]}); } catch (e) {}
+
+let D, M, ROWS, SW, ix = {}, sx = {};
+const lerp = (a, b, u) => a + (b - a) * u;
+
+/* ---------------------------------------------------------------- physics helpers */
+function rho(h) { return 1.225 * Math.pow(1 - 2.25577e-5 * h, 4.2559); }
+function glauert(T, r, A, va, ve) { if (T <= 0) return 0; const vh2 = T / (2 * r * A); let vi = Math.sqrt(vh2);
+  for (let k = 0; k < 100; k++) { const den = Math.sqrt(ve * ve + (va + vi) ** 2); const n = den > 1e-9 ? vh2 / den : Math.sqrt(vh2); const x = vi + 0.5 * (n - vi); if (Math.abs(x - vi) < 1e-5) return Math.max(x, 0); vi = x; } return Math.max(vi, 0); }
+
+/* ---------------------------------------------------------------- aircraft drawing (canvas, metres) */
+function arrow(ctx, x0, y0, dx, dy, col, label, side = 1) {
+  const L = Math.hypot(dx, dy); if (L < 6) return;
+  const ux = dx / L, uy = dy / L, x1 = x0 + dx, y1 = y0 + dy;
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - ux * 8, y1 - uy * 8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - ux * 12 - uy * 6, y1 - uy * 12 + ux * 6); ctx.lineTo(x1 - ux * 12 + uy * 6, y1 - uy * 12 - ux * 6); ctx.closePath(); ctx.fill();
+  if (label) { ctx.font = '600 13px Barlow, sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = C.panel; const tx = x1 + ux * 8 + (-uy) * 10 * side, ty = y1 + uy * 8 + ux * 10 * side;
+    ctx.textAlign = ux > 0.3 ? 'left' : ux < -0.3 ? 'right' : 'center'; ctx.textBaseline = uy > 0.3 ? 'top' : uy < -0.3 ? 'bottom' : 'middle';
+    ctx.strokeText(label, tx, ty); ctx.fillStyle = col; ctx.fillText(label, tx, ty); }
+}
+const NAC = [{p:[1.05,-1.08], len:1.15, back:true}, {p:[1.25,-1.12], len:1.15}, {p:[-3.6,-1.98], len:0.95}];
+function body(ctx) {
+  ctx.beginPath(); ctx.moveTo(3.75, 0.05); ctx.quadraticCurveTo(3.4, -0.62, 2.4, -0.82); ctx.quadraticCurveTo(0.6, -1.02, -1.9, -0.8);
+  ctx.quadraticCurveTo(-3.2, -0.62, -3.95, -0.45); ctx.lineTo(-3.95, -0.22); ctx.quadraticCurveTo(-2.4, 0.25, -1.2, 0.48); ctx.quadraticCurveTo(1.6, 0.62, 3.1, 0.4); ctx.quadraticCurveTo(3.65, 0.28, 3.75, 0.05); ctx.closePath();
+}
+function drawAircraft(ctx, cx, cy, s, st) {
+  const pitch = st.pitch * Math.PI / 180, th = st.tilt * Math.PI / 180;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-pitch); ctx.scale(s, s); ctx.lineJoin = 'round';
+  const lw = 1.6 / s;
+  // V-tail
+  ctx.beginPath(); ctx.moveTo(-2.55, -0.72); ctx.lineTo(-3.45, -1.98); ctx.lineTo(-3.95, -1.98); ctx.lineTo(-3.62, -0.55); ctx.closePath(); ctx.fillStyle = C.panel; ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = lw; ctx.stroke();
+  // nacelles behind
+  for (const n of NAC.filter(n => n.back)) nacelle(ctx, n, th - pitch, st, lw, .45);
+  // fuselage
+  body(ctx); const g = ctx.createLinearGradient(0, -1, 0, 0.6); g.addColorStop(0, C.panel); g.addColorStop(1, C.sky1); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = lw; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(3.45, -0.32); ctx.quadraticCurveTo(3.0, -0.72, 2.2, -0.78); ctx.lineTo(1.9, -0.36); ctx.closePath(); ctx.fillStyle = C.ink3; ctx.globalAlpha = .55; ctx.fill(); ctx.globalAlpha = 1;
+  for (const x of [0.9, 0.0, -0.9]) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 0.32, -0.62, 0.55, 0.36, 0.08) : ctx.rect(x - 0.32, -0.62, 0.55, 0.36); ctx.fillStyle = C.ink3; ctx.globalAlpha = .35; ctx.fill(); ctx.globalAlpha = 1; }
+  // gear
+  ctx.fillStyle = C.ink; for (const x of [1.9, -1.5]) { ctx.beginPath(); ctx.arc(x, 0.72, 0.17, 0, 7); ctx.fill(); }
+  // wing section, glowing with its share of the weight
+  ctx.beginPath(); ctx.moveTo(1.85, -1.04); ctx.bezierCurveTo(1.85, -1.24, 0.9, -1.28, -0.15, -1.02); ctx.bezierCurveTo(0.9, -0.92, 1.85, -0.9, 1.85, -1.04); ctx.closePath();
+  ctx.fillStyle = C.acc; ctx.globalAlpha = 0.12 + 0.88 * st.wing; ctx.fill(); ctx.globalAlpha = 1; ctx.strokeStyle = C.ink; ctx.lineWidth = lw; ctx.stroke();
+  for (const n of NAC.filter(n => !n.back)) nacelle(ctx, n, th - pitch, st, lw, 1);
+  ctx.restore();
+}
+function nacelle(ctx, n, a, st, lw, alpha) {
+  // a: nacelle angle in the body frame, from body x-axis, counter-clockwise (canvas y down)
+  const ux = Math.cos(a), uy = -Math.sin(a), px = -uy, py = ux, [x0, y0] = n.p, x1 = x0 + ux * n.len, y1 = y0 + uy * n.len, w = 0.17;
+  ctx.globalAlpha = alpha;
+  ctx.beginPath(); ctx.moveTo(x0 - ux * 0.25 + px * w, y0 - uy * 0.25 + py * w); ctx.lineTo(x1 + px * w * 0.8, y1 + py * w * 0.8); ctx.lineTo(x1 - px * w * 0.8, y1 - py * w * 0.8); ctx.lineTo(x0 - ux * 0.25 - px * w, y0 - uy * 0.25 - py * w); ctx.closePath();
+  ctx.fillStyle = C.panel; ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = lw; ctx.stroke();
+  // rotor disk seen edge-on, with five blades whose projected length turns with the spin
+  const R = 1.5, hx = x1 + ux * 0.08, hy = y1 + uy * 0.08;
+  ctx.beginPath(); ctx.ellipse(hx, hy, R, 0.16, Math.atan2(py, px), 0, 7); ctx.fillStyle = C.air; ctx.globalAlpha = alpha * 0.16; ctx.fill(); ctx.globalAlpha = alpha;
+  ctx.strokeStyle = C.ink; ctx.lineWidth = lw * 1.8; ctx.lineCap = 'round';
+  for (let k = 0; k < 5; k++) { const c = Math.cos(st.spin + 2 * Math.PI * k / 5) * R; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + px * c, hy + py * c); ctx.stroke(); }
+  ctx.beginPath(); ctx.arc(hx, hy, 0.12, 0, 7); ctx.fillStyle = C.ink; ctx.fill(); ctx.lineCap = 'butt'; ctx.globalAlpha = 1;
+}
+// disk centres and axes in the EARTH frame (metres, y up), for the airflow
+function disks(st) {
+  const p = st.pitch * Math.PI / 180, th = st.tilt * Math.PI / 180, out = [];
+  for (const n of NAC) { const a = th - p, bx = n.p[0] + Math.cos(a) * (n.len + 0.08), by = -(n.p[1] - Math.sin(a) * (n.len + 0.08));
+    out.push({x:bx * Math.cos(p) - by * Math.sin(p), y:bx * Math.sin(p) + by * Math.cos(p), ax:Math.cos(th), ay:Math.sin(th)}); }
+  return out;
+}
+
+/* ---------------------------------------------------------------- one stage = canvas + particles */
+function Stage(canvas) {
+  const ctx = canvas.getContext('2d'), P = [];
+  let W = 0, H = 0, s = 30, dpr = 1;
+  function size() { dpr = devicePixelRatio || 1; W = canvas.clientWidth; H = canvas.clientHeight; canvas.width = W * dpr; canvas.height = H * dpr; s = Math.min(W / 13, H / 8); }
+  new ResizeObserver(size).observe(canvas); size();
+  function spawn(p, anywhere) { const hw = W / 2 / s, hh = H / 2 / s; p.x = (Math.random() * 2 - 1) * hw; p.y = (Math.random() * 2 - 1) * hh; p.age = 0; p.life = 1.5 + Math.random() * 3.5; }
+  for (let k = 0; k < 260; k++) { const p = {}; spawn(p); p.age = Math.random() * p.life; P.push(p); }
+  return function draw(st, dt) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, C.sky1); g.addColorStop(1, C.sky2); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const cx = W * 0.5, cy = H * 0.5;
+    // ground near the pad (not to scale)
+    if (st.alt != null && st.alt < 40) { const gy = cy + 1.05 * s + st.alt * s * 0.35; ctx.fillStyle = C.rule; ctx.fillRect(0, gy, W, H - gy); ctx.strokeStyle = C.ink3; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - 3 * s, gy); ctx.lineTo(cx + 3 * s, gy); ctx.stroke(); }
+    // airflow: free stream relative to the aircraft, plus induced flow through each disk (momentum-theory profile)
+    const DK = disks(st), R = 1.5, vi = st.vi || 0, slow = 0.055, hw = W / 2 / s, hh = H / 2 / s;
+    ctx.strokeStyle = C.air; ctx.lineWidth = 1.4; ctx.globalAlpha = 0.75; ctx.beginPath();
+    for (const p of P) {
+      let vx = -st.v, vy = -st.w;
+      for (const d of DK) { const rx = p.x - d.x, ry = p.y - d.y, a = -(rx * d.ax + ry * d.ay), r = Math.abs(rx * -d.ay + ry * d.ax);
+        if (r < R && a > -2.5) { const f = vi * (1 + a / Math.sqrt(a * a + R * R)); vx -= d.ax * f; vy -= d.ay * f; } }
+      if (dt) { p.x += vx * dt * slow; p.y += vy * dt * slow; p.age += dt; }
+      if (p.age > p.life || Math.abs(p.x) > hw || Math.abs(p.y) > hh) spawn(p);
+      const sx0 = cx + p.x * s, sy0 = cy - p.y * s, tl = 0.012 * s; ctx.moveTo(sx0, sy0); ctx.lineTo(sx0 - vx * tl, sy0 + vy * tl);
+    }
+    ctx.stroke(); ctx.globalAlpha = 1;
+    drawAircraft(ctx, cx, cy, s, st);
+    // forces at the centre of gravity, earth axes, kN -> px
+    const fs = Math.min(W, H) * 0.30 / 25, th = st.tilt * Math.PI / 180, gm = Math.atan2(st.w, Math.max(st.v, 1e-6));
+    const T = [st.T * Math.cos(th), st.T * Math.sin(th)], L = [-Math.sin(gm) * st.L, Math.cos(gm) * st.L], Wt = [0, -st.We], Rz = [-(T[0] + L[0] + Wt[0]), -(T[1] + L[1] + Wt[1])];
+    const ox = cx, oy = cy - 0.1 * s;
+    arrow(ctx, ox, oy, 0, -Wt[1] * fs, C.ink, `Weight${st.dl > 0.05 ? ' + rotor download' : ''} ${st.We.toFixed(1)} kN`);
+    arrow(ctx, ox, oy, L[0] * fs, -L[1] * fs, C.acc, st.L > 0.4 ? `Wing lift ${st.L.toFixed(1)} kN` : '', -1);
+    arrow(ctx, ox, oy, T[0] * fs, -T[1] * fs, C.ind, `Rotor thrust ${st.T.toFixed(1)} kN`);
+    if (Math.hypot(...Rz) > 0.35) arrow(ctx, ox, oy, Rz[0] * fs, -Rz[1] * fs, C.ax, `Drag${st.inertia ? ' and inertia' : ''} ${Math.hypot(...Rz).toFixed(1)} kN`, -1);
+    ctx.font = '600 13px Barlow, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    const l1 = `Nacelles ${st.tilt.toFixed(0)}° from horizontal`, l2 = `Wing carries ${(st.wing * 100).toFixed(0)}% of the weight`, bw = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + 16;
+    ctx.fillStyle = C.panel; ctx.globalAlpha = .85; ctx.fillRect(8, H - 50, bw, 42); ctx.globalAlpha = 1; ctx.fillStyle = C.ink; ctx.fillText(l1, 16, H - 44); ctx.fillText(l2, 16, H - 26);
+  };
+}
+
+/* ---------------------------------------------------------------- data access */
+function row(t) { let lo = 0, hi = ROWS.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; (ROWS[m][0] <= t ? lo = m : hi = m); }
+  const a = ROWS[lo], b = ROWS[hi], u = b[0] > a[0] ? Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))) : 0; const o = {};
+  for (const [k, i] of Object.entries(ix)) o[k] = k === 'phase' ? a[i] : lerp(a[i], b[i], u); return o; }
+function stateFrom(o, mass, alt) {
+  const We = mass * G0 * (1 + M.download * (o.w_vtol ?? 0)) / 1000, A = Math.PI * M.rotor_radius_m ** 2;
+  const vi = glauert(o.thrust_kn * 1000 / M.n_rotors, rho(alt), A, o.v_axial, o.v_edge);
+  const gm = Math.atan2(o.w, Math.max(o.v, 1e-6)) * 180 / Math.PI;
+  const pitch = Math.max(-8, Math.min(12, (o.w_cruise ?? o.wing_share) * ((o.alpha_deg ?? 2) + gm)));
+  return {v:o.v, w:o.w, tilt:o.tilt_deg, wing:Math.min(1, o.wing_share), T:o.thrust_kn, We, L:o.wing_share * We, vi, pitch, alt, dl:o.w_vtol ?? 0};
+}
+
+/* ---------------------------------------------------------------- mission player */
+let PB = [], U = [], uNow = 0, playing = !reduce, spin = 0, last = null, st1, st2;
+function warp() { // phase boundaries and sqrt-warped widths
+  PB = []; for (let p = 0; p < 7; p++) { const r = ROWS.filter(x => x[1] === p); if (r.length) PB.push({p, t0:r[0][0], t1:r[r.length - 1][0]}); }
+  for (let k = 1; k < PB.length; k++) PB[k].t0 = PB[k - 1].t1;
+  let acc = 0; for (const b of PB) { b.u0 = acc; acc += Math.sqrt(b.t1 - b.t0); b.u1 = acc; } for (const b of PB) { b.u0 /= acc; b.u1 /= acc; }
+}
+const t2u = t => { const b = PB.find(b => t <= b.t1) || PB[PB.length - 1]; return b.u0 + (b.u1 - b.u0) * Math.min(1, Math.max(0, (t - b.t0) / (b.t1 - b.t0))); };
+const u2t = u => { const b = PB.find(b => u <= b.u1) || PB[PB.length - 1]; return b.t0 + (b.t1 - b.t0) * Math.min(1, Math.max(0, (u - b.u0) / (b.u1 - b.u0))); };
+function phaseNotes() {
+  const ph = p => ROWS.filter(r => r[1] === p), mx = (r, k) => Math.max(...r.map(x => x[ix[k]])), mean = (r, k) => r.reduce((s, x) => s + x[ix[k]], 0) / r.length;
+  const r0 = ph(0), r1 = ph(1), r2 = ph(2), r3 = ph(3), r4 = ph(4), r5 = ph(5), r6 = ph(6);
+  return [
+    `Rotors carry the weight plus ${(M.download * 100).toFixed(0)}% download on the wing. Mostly induced power: ${mx(r0, 'p_drawn').toFixed(0)} kW at liftoff.`,
+    `Nacelles tilt forward; the wing builds lift. Induced power falls: ${mx(r1, 'p_drawn').toFixed(0)} → ${r1[r1.length - 1][ix.p_drawn].toFixed(0)} kW.`,
+    `Wing-borne climb at ${(mx(r2, 'v') * KT).toFixed(0)} kt. Axial power covers drag and climb: ${mean(r2, 'p_drawn').toFixed(0)} kW.`,
+    `${(M.v_cruise * KT).toFixed(0)} kt. The wing carries the weight; ${mean(r3, 'thrust_kn').toFixed(1)} kN of thrust balances drag. ${mean(r3, 'p_drawn').toFixed(0)} kW.`,
+    `Thrust at its idle floor, 15% of drag. ${mean(r4, 'p_drawn').toFixed(0)} kW.`,
+    `Nacelles rotate back; the rotors retake the weight. Up to ${mx(r5, 'p_drawn').toFixed(0)} kW.`,
+    `Rotors hold the weight in the descent. ${mean(r6, 'p_drawn').toFixed(0)} kW.`];
+}
+let NOTES = [];
+function readout(o) {
+  const E = (1 - o.soc) * M.usable_kwh;
+  $('ro1').innerHTML = `<div class="ph">${PH[o.phase]}</div><div class="big">${o.p_drawn.toFixed(0)} kW</div><div class="k" style="grid-column:1/-1;margin-top:-4px">from the battery</div>
+   <span class="k">Time</span><span class="v">${Math.floor(o.t / 60)} min ${String(Math.floor(o.t % 60)).padStart(2, '0')} s</span>
+   <span class="k">Distance</span><span class="v">${o.x_km.toFixed(1)} km</span>
+   <span class="k">Altitude</span><span class="v">${(o.alt_m / 0.3048).toFixed(0)} ft</span>
+   <span class="k">Airspeed</span><span class="v">${(o.v * KT).toFixed(0)} kt</span>
+   <span class="k">Vertical speed</span><span class="v">${(o.w * 196.85).toFixed(0)} ft/min</span>
+   <span class="k">Rotor speed</span><span class="v">${o.rpm.toFixed(0)} rpm</span>
+   <span class="k">Energy used</span><span class="v">${E.toFixed(1)} kWh</span>
+   <div class="note">${NOTES[o.phase]}</div>`;
+}
+function frame(ts) {
+  const dt = last == null ? 0 : Math.min(0.05, (ts - last) / 1000); last = ts;
+  if (playing && !reduce) { uNow += dt / 70; if (uNow > 1) uNow = 0; $('scrub').value = Math.round(uNow * 1000); }
+  const t = u2t(uNow), o = row(t), s1 = stateFrom(o, M.mass_kg, o.alt_m); s1.inertia = true;
+  spin += dt * o.rpm / 60 * 2 * Math.PI * 0.12; s1.spin = spin;
+  st1(s1, reduce ? 0 : dt);
+  if (Math.abs(t - (frame.lt ?? -1)) > 0.2 || frame.lp !== o.phase) { readout(o); cursor(t, o); frame.lt = t; frame.lp = o.phase; document.querySelectorAll('#phb button').forEach((b, k) => b.classList.toggle('on', +b.dataset.p === o.phase)); }
+  const s2 = sweepState(); s2.spin = spin; st2(s2, reduce ? 0 : dt);
+  requestAnimationFrame(frame);
+}
+
+/* ---------------------------------------------------------------- charts */
+const SER = [['ind','Induced (making thrust)'],['ax','Axial (drag and climb)'],['prof','Profile (blade friction)'],['loss','Motors, inverters, battery and onboard systems']];
+function stackPath(xs, ys0, ys1) { let d = 'M' + xs.map((x, i) => `${x.toFixed(1)},${ys1[i].toFixed(1)}`).join('L'); d += 'L' + xs.map((x, i) => `${x.toFixed(1)},${ys0[i].toFixed(1)}`).reverse().join('L') + 'Z'; return d; }
+function areas(svg, xs, comps, yOf) { let base = xs.map(() => 0), s = '';
+  for (const [k] of SER) { const top = base.map((b, i) => b + Math.max(0, comps[k][i])); s += `<path class="area" data-k="${k}" d="${stackPath(xs, base.map(yOf), top.map(yOf))}" fill="${C[k]}" opacity=".85"/>`; base = top; } return s; }
+function drawProfile() {
+  const svg = $('profS'), W = svg.clientWidth, H = svg.clientHeight, L = 44, R = 10, T = 8, B = 22, xmax = M.mission_km, ymax = 500;
+  const x = d => L + d / xmax * (W - L - R), y = a => T + (1 - a / ymax) * (H - T - B);
+  let s = ''; for (const a of [0, 250, 500]) s += `<line x1="${L}" x2="${W - R}" y1="${y(a)}" y2="${y(a)}" stroke="${C.rule}"/><text x="${L - 6}" y="${y(a) + 4}" text-anchor="end">${a} m</text>`;
+  for (let d = 0; d <= xmax; d += 10) s += `<text x="${x(d)}" y="${H - 5}" text-anchor="middle">${d} km</text>`;
+  s += `<path d="M${ROWS.map(r => `${x(r[ix.x_km]).toFixed(1)},${y(r[ix.alt_m]).toFixed(1)}`).join('L')}" fill="none" stroke="${C.ink}" stroke-width="2"/>`;
+  s += `<circle id="pc" r="6" fill="${C.acc}" stroke="${C.panel}" stroke-width="2"/>`;
+  svg.innerHTML = s; drawProfile.x = x; drawProfile.y = y;
+}
+function drawPower() {
+  const svg = $('pw1S'), W = svg.clientWidth, H = svg.clientHeight, L = 52, R = 10, T = 22, B = 22, ymax = 750;
+  const x = u => L + u * (W - L - R), y = p => T + (1 - p / ymax) * (H - T - B);
+  let s = '';
+  PB.forEach((b, k) => { if (k % 2) s += `<rect x="${x(b.u0)}" y="${T}" width="${x(b.u1) - x(b.u0)}" height="${H - T - B}" fill="${C.rule}" opacity=".35"/>`;
+    const w = x(b.u1) - x(b.u0); if (w > 34) s += `<text x="${(x(b.u0) + x(b.u1)) / 2}" y="${T - 7}" text-anchor="middle">${PHS[b.p]}</text>`; });
+  for (const p of [0, 250, 500, 750]) s += `<line x1="${L}" x2="${W - R}" y1="${y(p)}" y2="${y(p)}" stroke="${C.rule}"/><text x="${L - 6}" y="${y(p) + 4}" text-anchor="end">${p} kW</text>`;
+  const step = Math.max(1, Math.floor(ROWS.length / 700)), rs = ROWS.filter((_, i) => i % step === 0), xs = rs.map(r => x(t2u(r[0])));
+  const comps = {ind:rs.map(r => r[ix.p_ind]), ax:rs.map(r => r[ix.p_ax]), prof:rs.map(r => r[ix.p_prof]), loss:rs.map(r => r[ix.p_drawn] - (r[ix.p_ind] + r[ix.p_ax] + r[ix.p_prof]))};
+  s += `<g id="g1">${areas(svg, xs, comps, y)}</g>`;
+  for (const b of PB) s += `<text x="${x(b.u0) + 2}" y="${H - 5}">${Math.round(b.t0)} s</text>`;
+  s += `<line id="pcur" y1="${T}" y2="${H - B}" stroke="${C.ink}" stroke-width="1.5"/>`;
+  svg.innerHTML = s; drawPower.x = x;
+  svg.onclick = e => { const r = svg.getBoundingClientRect(); uNow = Math.min(1, Math.max(0, (e.clientX - r.left - L) / (W - L - R))); playing = false; $('play').textContent = 'Play'; };
+}
+function cursor(t, o) { const c = $('pc'); if (c && drawProfile.x) { c.setAttribute('cx', drawProfile.x(o.x_km)); c.setAttribute('cy', drawProfile.y(o.alt_m)); }
+  const l = $('pcur'); if (l && drawPower.x) { const X = drawPower.x(t2u(t)); l.setAttribute('x1', X); l.setAttribute('x2', X); } }
+let vNow = 36;
+function drawSweep() {
+  const svg = $('swS'), W = svg.clientWidth, H = svg.clientHeight, L = 52, R = 12, T = 14, B = 34, ymax = 650, vmax = 85;
+  const x = v => L + v / vmax * (W - L - R), y = p => T + (1 - p / ymax) * (H - T - B);
+  let s = '';
+  for (const p of [0, 200, 400, 600]) s += `<line x1="${L}" x2="${W - R}" y1="${y(p)}" y2="${y(p)}" stroke="${C.rule}"/><text x="${L - 6}" y="${y(p) + 4}" text-anchor="end">${p} kW</text>`;
+  for (let v = 0; v <= 80; v += 20) s += `<text x="${x(v)}" y="${H - 18}" text-anchor="middle">${v}</text>`;
+  s += `<text x="${(L + W - R) / 2}" y="${H - 3}" text-anchor="middle">level-flight airspeed, m/s</text>`;
+  const xs = SW.map(r => x(r[sx.v])), comps = {ind:SW.map(r => r[sx.p_ind]), ax:SW.map(r => r[sx.p_ax]), prof:SW.map(r => r[sx.p_prof]), loss:SW.map(r => r[sx.p_drawn] - r[sx.p_ind] - r[sx.p_ax] - r[sx.p_prof])};
+  s += `<g id="g2">${areas(svg, xs, comps, y)}</g>`;
+  const vc = M.v_cruise; s += `<line x1="${x(vc)}" x2="${x(vc)}" y1="${T}" y2="${H - B}" stroke="${C.ink3}" stroke-dasharray="4 4"/><text x="${x(vc) + 4}" y="${T + 12}">cruise ${(vc * KT).toFixed(0)} kt</text>`;
+  s += `<line id="scur" y1="${T}" y2="${H - B}" stroke="${C.ink}" stroke-width="2"/>`;
+  svg.innerHTML = s; drawSweep.x = x; sweepCursor();
+}
+function sweepCursor() { const l = $('scur'); if (l && drawSweep.x) { const X = drawSweep.x(vNow); l.setAttribute('x1', X); l.setAttribute('x2', X); } }
+function sweepRow() { const i = Math.min(SW.length - 1, Math.round(vNow)); const r = SW[i], o = {}; for (const [k, j] of Object.entries(sx)) o[k] = r[j]; return o; }
+function sweepState() { const o = sweepRow(); const We = M.mass_kg * G0 * (1 + M.download * o.w_vtol) / 1000;
+  return {v:o.v, w:0, tilt:o.tilt_deg, wing:o.wing_share, T:o.thrust_kn, We, L:o.wing_share * We, vi:o.v_i, pitch:Math.min(6, o.w_cruise * 3), alt:null, dl:o.w_vtol}; }
+function sweepText() {
+  const o = sweepRow(), shaft = o.p_shaft, el = shaft / (M.eta_motor * M.eta_esc) + M.hotel_kw, We = M.mass_kg * G0 * (1 + M.download * o.w_vtol) / 1000;
+  $('vlab').textContent = `${o.v.toFixed(0)} m/s (${(o.v * KT).toFixed(0)} kt)`;
+  $('l1').innerHTML = `Thrust <b>${o.thrust_kn.toFixed(1)} kN</b> of ${We.toFixed(1)} kN effective weight; nacelles at <b>${o.tilt_deg.toFixed(0)}°</b>`;
+  $('l2').innerHTML = `Wing carries <b>${(o.wing_share * 100).toFixed(0)}%</b>. Blend: hover ${(o.w_vtol * 100).toFixed(0)}%, transition ${(o.w_trans * 100).toFixed(0)}%, cruise ${(o.w_cruise * 100).toFixed(0)}%`;
+  $('l3').innerHTML = `Induced velocity <b>${o.v_i.toFixed(1)} m/s</b>; P<sub>i</sub> = <b>${o.p_ind.toFixed(0)} kW</b>`;
+  $('l4').innerHTML = `Air through the disks <b>${o.v_axial.toFixed(1)} m/s</b>, η<sub>p</sub> ${o.eta_p.toFixed(2)}; P<sub>a</sub> = <b>${o.p_ax.toFixed(0)} kW</b>`;
+  $('l5').innerHTML = `Rotor speed <b>${o.rpm.toFixed(0)} rpm</b>; P<sub>0</sub> = <b>${o.p_prof.toFixed(0)} kW</b>`;
+  $('l6').innerHTML = `Shaft <b>${shaft.toFixed(0)} kW</b> → electrical <b>${el.toFixed(0)} kW</b> → battery <b>${o.p_drawn.toFixed(0)} kW</b>`;
+  const per = o.v > 1 ? o.p_drawn / (o.v * 3.6) : null;
+  $('chain').innerHTML = `<div><span class="small">Rotor shaft</span><b>${shaft.toFixed(0)} kW</b><span class="small">induced + axial + profile, after the gearbox</span></div><div class="arrow">→</div>
+    <div><span class="small">Motors and inverters</span><b>+${(shaft / (M.eta_motor * M.eta_esc) - shaft).toFixed(0)} kW</b><span class="small">efficiencies ${M.eta_motor} and ${M.eta_esc}</span></div><div class="arrow">→</div>
+    <div><span class="small">Onboard systems</span><b>+${M.hotel_kw.toFixed(0)} kW</b><span class="small">avionics, cooling, cabin</span></div><div class="arrow">→</div>
+    <div><span class="small">Battery resistance</span><b>+${o.ohmic.toFixed(1)} kW</b><span class="small">I²R heat at this current</span></div><div class="arrow">=</div>
+    <div style="border-color:var(--acc)"><span class="small">From the battery</span><b>${o.p_drawn.toFixed(0)} kW</b><span class="small">${per ? per.toFixed(2) + ' kWh per km' : 'hover: no distance covered'}</span></div>`;
+  sweepCursor(); post();
+}
+function highlight(k) { for (const g of ['g1', 'g2']) { const e = $(g); if (!e) continue; e.parentNode.classList.toggle('dim', !!k); e.querySelectorAll('.area').forEach(a => a.classList.toggle('hl', a.dataset.k === k)); } }
+function drawStatic() { drawProfile(); drawPower(); drawSweep(); const o = row(u2t(uNow)); cursor(u2t(uNow), o); }
+
+/* ---------------------------------------------------------------- boot */
+fetch('data.json').then(r => r.json()).then(d => {
+  D = d; M = d.meta; ROWS = d.rows; SW = d.sweep; d.cols.forEach((c, i) => ix[c] = i); d.sweep_cols.forEach((c, i) => sx[c] = i);
+  warp(); NOTES = phaseNotes();
+  $('leg1').innerHTML = SER.map(([k, n]) => `<span><i style="background:var(--${k})"></i>${n}</span>`).join('');
+  $('phb').innerHTML = PB.map(b => `<button type="button" data-p="${b.p}" style="min-height:34px;padding:0 9px;font-size:14px">${PHS[b.p]}</button>`).join('');
+  $('phb').querySelectorAll('button').forEach(b => b.onclick = () => { const B = PB.find(x => x.p === +b.dataset.p); uNow = B.u0 + 0.0005; $('scrub').value = Math.round(uNow * 1000); });
+  $('play').textContent = playing ? 'Pause' : 'Play';
+  $('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; };
+  $('scrub').oninput = () => { uNow = $('scrub').value / 1000; playing = false; $('play').textContent = 'Play'; };
+  $('vs').oninput = () => { vNow = +$('vs').value; sweepText(); };
+  document.querySelectorAll('.card').forEach(c => { c.onmouseenter = () => highlight(c.dataset.hl); c.onmouseleave = () => highlight(''); c.onfocus = c.onmouseenter; });
+  $('src').textContent = `ramsim power model, paper aircraft: ${M.mass_kg.toFixed(0)} kg, ${M.n_rotors} rotors of ${M.rotor_radius_m} m, wing ${M.wing_area_m2} m², ${M.usable_kwh.toFixed(1)} kWh usable. No wind; sweep at 460 m.`;
+  st1 = Stage($('st1')); st2 = Stage($('st2'));
+  if (reduce) uNow = t2u(PB.find(b => b.p === 1).t0 + 16);
+  const HASH = ['takeoff','transition-out','climb','cruise','descent','transition-in','landing'], hp = HASH.indexOf(location.hash.slice(1));
+  if (hp >= 0) { const B = PB.find(x => x.p === hp); uNow = B.u0 + 0.45 * (B.u1 - B.u0); }
+  const ro = new ResizeObserver(() => { drawStatic(); post(); }); ro.observe($('prof')); ro.observe($('pw1')); ro.observe($('sw'));
+  sweepText(); drawStatic(); requestAnimationFrame(frame); post(); setTimeout(post, 600);
+}).catch(e => { document.body.insertAdjacentHTML('afterbegin', `<p style="color:red">Could not load data.json (${e}).</p>`); });
+}
+</script>
+</body>
+</html>

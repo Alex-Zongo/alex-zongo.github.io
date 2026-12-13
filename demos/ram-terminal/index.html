@@ -94,9 +94,9 @@ details summary{cursor:pointer;font-weight:600}
   <div class="lede">
     <div>
       <h1>Coordinated terminal arrivals and departures at each vertiport</h1>
-      <p>Simulated traffic over 90 minutes of a 130 flights/h demand period on the ten-vertiport Tennessee network with the point-to-point design (AIAA SciTech 2027). Each eVTOL is shown where the simulation placed it and coloured by its stage in the terminal procedure; the small rings moving around each holding pattern are the holding positions. Select a vertiport on the network map or below.</p>
+      <p>90 minutes at 130 flights/h, Tennessee point-to-point network. Colour shows each eVTOL's stage; small rings are holding slots. Select a vertiport.</p>
     </div>
-    <p class="iaf"><b>IAF, the initial approach fix:</b> the one point, 4 km from the vertiport, where every arrival starts its final approach. Each vertiport has one, on the side facing the other vertiports. The holding pattern sits beside final, beyond the IAF. Arrivals are timed into free slots on it, and a holder leaves only from the pattern's inbound leg, which points at the IAF, so the order is set in the pattern and aircraft leave it one at a time.</p>
+    <p class="iaf"><b>IAF</b>, initial approach fix: 4 km out, where every final approach starts. Holders leave one at a time from the pattern's inbound leg, toward the IAF.</p>
   </div>
   <div class="ctl" role="group" aria-label="Playback">
     <button id="play" type="button">Pause</button>
@@ -128,19 +128,19 @@ details summary{cursor:pointer;font-weight:600}
 
 <section class="band"><div class="wrap">
   <h2>The sequence, stage by stage</h2>
-  <p>Colours are the stage the simulation has each aircraft in, read every 8 s (aircraft move smoothly between samples). Separation inside the procedure comes from its design and its timing, not from manoeuvres: holders sit in slots 900 m apart, joiners are timed to meet a free slot, the approach is spaced in time. The tactical layer still resolves everything else, and gives way to aircraft flying the procedure.</p>
+  <p>Holders sit in slots 900 m apart, joiners are timed to a free slot, approaches are spaced in time. The tactical layer handles all other conflicts.</p>
   <div class="seq" id="seq"></div>
 </div></section>
 
 <section class="band"><div class="wrap">
   <h2>All ten vertiports, same moment</h2>
-  <p>North up, each to the same scale. The same procedure at each, turned to face the network: pattern and IAF toward the other vertiports, departures off to the side away from the pattern. Select one to put it in the plate above.</p>
+  <p>North up, same scale. Each procedure faces the network. Select one to open it above.</p>
   <div class="mult" id="mult"></div>
 </div></section>
 
 <section class="band"><div class="wrap">
   <h2>Effects of coordinated terminal arrivals and departures</h2>
-  <p>Simplified reference → coordinated terminal procedure, 130 flights/h, means over ten simulation seeds. Coordinated terminal arrivals and departures substantially reduce separation violations within 4 km of vertiports. This reduction occurs with all three strategic conflict-management strategies in both airspace designs. Its effects on demand served and arrival reserves, however, depend on the strategic method. With capacity-derived ration-by-schedule (CD-RBS), the improvement occurs alongside a reduction in demand served and an increase in arrivals below the required energy reserve. State-based departure release (SDR) and its intersection-time-constrained variant (IER) show much smaller changes, serving about 28% of requests with the point-to-point design and 32% with structured routes, with fewer than 1% of served arrivals below reserve.</p>
+  <p>Simplified reference → coordinated procedure, 130 flights/h, mean of ten seeds.</p>
   <div class="scroll"><table>
     <thead><tr><th>Mean per run</th><th>P2P SDR</th><th>P2P IER</th><th>P2P CD-RBS</th><th>Str. SDR</th><th>Str. IER</th><th>Str. CD-RBS</th></tr></thead>
     <tbody>
@@ -153,7 +153,7 @@ details summary{cursor:pointer;font-weight:600}
       <tr><td>FATO double-bookings</td><td>0 → 0</td><td>0 → 0</td><td>0 → 0</td><td>0 → 0</td><td>0 → 0</td><td>0.2 → 0</td></tr>
     </tbody>
   </table></div>
-  <p class="foot" style="margin-top:12px">Under CD-RBS, most remaining LoS pairs occur 4–20 km from the nearest vertiport, where traffic is still in cruise or descending toward terminal entry points. SDR: state-based departure release; IER: intersection ETA reservation (a variant of SDR); CD-RBS: capacity-derived ration-by-schedule.</p>
+  <p class="foot" style="margin-top:12px">Remaining CD-RBS violations occur 4–20 km out. SDR: state-based departure release; IER: intersection ETA reservation; CD-RBS: capacity-derived ration-by-schedule.</p>
   <details class="foot" style="margin-top:14px"><summary>How this page was made</summary>
     <p>Traffic recorded from the simulator by <code>research/figures/make_procedure_animation.py</code> in the <a href="https://github.com/Alex-Zongo/ramsim">ramsim repository</a> (Tennessee point-to-point network, 130 flights/h, 6 h, time step 4 s, right-of-way MVP tactical layer, prospective battery with 450 Wh/kg cells, demand realization 5), sampled every 8 s from 2:00 to 3:30. The geometry is the simulation's own (pattern, slots, gates, protected area), and slot positions are computed from the same formula. Losses of separation are the simulation's intrusion events, shown for 45 s where they began. Table: ten demand realizations, reproduced by <code>research/sweeps/run_scenario_seeds10.sh</code>. P2P: point-to-point; Str.: structured routes.</p>
   </details>
@@ -162,14 +162,14 @@ details summary{cursor:pointer;font-weight:600}
 <script>
 {
 const ST=[
- {n:'Departure',alt:'under 163 m to 4 km',t:'Lifts off and leaves sideways, perpendicular to final on the side away from the pattern. After 1.2 km it turns on course once that course clears the pattern and final, or once it is a vertical minimum above the holders. It lifts off only if it will be 1.5 km out before any approaching aircraft gets that close.'},
+ {n:'Departure',alt:'under 163 m to 4 km',t:'Leaves perpendicular to final, away from the pattern; turns on course after 1.2 km. Lifts off only if 1.5 km clear of arrivals.'},
  {n:'En route',alt:'cruise 450, 587 or 724 m',t:'Flies its leg; the tactical layer resolves conflicts.'},
  {n:'En route descent',alt:'',t:''},
- {n:'Terminal arrival, metered',alt:'cruise level → 300 m at the pre-point',t:'16 km out it is given a free slot and a gate: A (inbound leg) from the network side, O (outbound leg) from behind or abeam. It flies round the protected area to the gate’s pre-point at the speed that meets its slot there, descending late, then 2.4 km in line with the leg. Within 3 km of the pre-point its slot timing separates it; before that it is ordinary traffic.'},
- {n:'Holding, in a slot',alt:'300 m',t:'11 slots move round the pattern at holding speed, 900 m apart; a holder sits in one and moves with it, so holders never close on each other. A lap is 3.4 min. An arrival cleared on arrival at gate A goes straight down the inbound leg and out.'},
- {n:'Overflow level',alt:'437 m',t:'Used only when no 300 m slot can be met in time. The holder steps down into the slot below it once that is free, never over the exit window.'},
- {n:'Leaving the pattern',alt:'300 m → 160 m',t:'A cleared holder leaves only from the inbound leg, which points at the pad: a 13 to 30 degree turn toward the IAF, descending to 160 m. Cleared means a FATO and a gate are free, everything ahead will be down before it is within 660 m of the pad, and no departure will still be within 1.5 km.'},
- {n:'Final approach',alt:'160 m → 30 m → pad',t:'Inbound from the IAF on the final course: a glide path that reaches 30 m where it must start to slow, a level deceleration, then the vertical descent onto the FATO.'}];
+ {n:'Terminal arrival, metered',alt:'cruise level → 300 m at the pre-point',t:'16 km out: assigned a free slot and a gate (A from the network side, O from behind). Flies to the gate at the speed that meets its slot.'},
+ {n:'Holding, in a slot',alt:'300 m',t:'11 slots, 900 m apart, circling at holding speed. One lap: 3.4 min.'},
+ {n:'Overflow level',alt:'437 m',t:'Used when no 300 m slot is free in time. Steps down once the slot below frees.'},
+ {n:'Leaving the pattern',alt:'300 m → 160 m',t:'From the inbound leg toward the IAF, once a FATO is free and traffic ahead will be down.'},
+ {n:'Final approach',alt:'160 m → 30 m → pad',t:'Glide path to 30 m, level deceleration, vertical descent onto the FATO.'}];
 const SHOW=[0,3,4,5,6,7];
 const files={};let D=null,G=null,T=7200,playing=true,speed=30,sel='MBT',follow=null,last=performance.now();
 const $=id=>document.getElementById(id);
@@ -405,7 +405,7 @@ new MutationObserver(()=>{readC();if(D)render(true)}).observe(document.documentE
 const ro=new ResizeObserver(()=>{if(D)render(true)});ro.observe(document.body);
 
 $('seq').innerHTML=SHOW.map(i=>`<div class="st" style="--c:var(--s${i})"><h3>${esc(ST[i].n)}</h3><div class="alt">${esc(ST[i].alt)}</div><p>${esc(ST[i].t)}</p></div>`).join('')+
-  `<div class="st" style="--c:var(--los)"><h3>Priority arrival</h3><div class="alt">reserve reached in the pattern</div><p>It becomes next to land: other releases and departures at that vertiport stop, and it leaves at its next pass of the exit window with a FATO free. It does not take a FATO that is booked; at the battery floor it is lost.</p></div>`;
+  `<div class="st" style="--c:var(--los)"><h3>Priority arrival</h3><div class="alt">reserve reached in the pattern</div><p>Next to land. Other releases and departures there pause; it leaves at its next pass of the exit window.</p></div>`;
 
 (async()=>{readC();G=await load('rbs_proc');D=G;T=D.t0;buildMult();render(true);requestAnimationFrame(tick);load('terminal_proc');})();
 }

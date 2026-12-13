@@ -108,6 +108,15 @@ sections:
       and degrades gracefully beyond it, while the nominal policy deteriorates sharply. Ablations show
       that both regularizers are needed: invariance alone destabilizes training, and anchoring alone
       preserves nominal behavior but collapses at high corruption.
+    media:
+      type: video
+      src: "/images/cdc/bluesky-demo.mp4"
+      poster: "/images/cdc/bluesky-demo-poster.jpg"
+      controls: true
+      autoplay: true
+      label: "The robust policy in action"
+      alt: "The robust policy in the BlueSky simulator: small UAS on crossing and merging routes keep their separation buffers."
+      caption: "BlueSky ATC simulator. Drones still maintain safe distances between each other on crossing and merging routes. Aircraft (arrows) carry their separation buffers (circles); labels show flight ID, speed, and altitude. Played at 2× speed."
     figures:
       - src: "/images/cdc/results.png"
         alt: "NMAC count and minimum separation versus contamination rate R for the full robust policy and the nominal policy."
@@ -122,12 +131,6 @@ sections:
     details:
       - title: "Simulation environment"
         text: "BlueSky air traffic simulator with Amazon MK30 performance parameters, en-route package-delivery airspace."
-        figure:
-          src: "/images/cdc/simulation.png"
-          alt: "BlueSky simulation of small UAS on structured en-route routes; aircraft are triangles with separation buffers drawn as circles."
-          caption: "High-density en-route sUAS traffic. Aircraft (triangles) follow structured routes; circles show separation buffers. Labels show flight ID, speed, and altitude."
-          source_url: "/files/acc_workshop_2026.pdf"
-          source_label: "ACC 2026 poster"
   - id: scope
     nav: "Scope"
     eyebrow: "06 / Scope and next steps"

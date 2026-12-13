@@ -1,6 +1,7 @@
 {% comment %}
   Demo / media block for research-project pages.
   media.type: video   → local MP4/WebM (src, optional poster); loops muted like a GIF unless controls: true
+              (controls: true with autoplay: true shows the player controls and still loops muted)
               youtube → YouTube video id (src)
               iframe  → interactive demo page, e.g. /demos/<name>/index.html (src, optional height)
               figure  → an animated schematic under _includes/figures/ (src: name without .html)
@@ -11,7 +12,7 @@
 <figure class="research-project__figure research-project__media research-project__media--{{ media.type }}">
   {% case media.type %}
   {% when 'video' %}
-    <video {% if media.controls %}controls{% else %}autoplay loop muted{% endif %} playsinline preload="metadata"{% if media.poster %} poster="{{ media.poster | relative_url }}"{% endif %} aria-label="{{ media.alt | default: media.caption | escape }}">
+    <video {% if media.controls %}controls {% endif %}{% if media.controls != true or media.autoplay %}autoplay loop muted {% endif %}playsinline preload="metadata"{% if media.poster %} poster="{{ media.poster | relative_url }}"{% endif %} aria-label="{{ media.alt | default: media.caption | escape }}">
       <source src="{{ media.src | relative_url }}" type="video/{% if media.src contains '.webm' %}webm{% else %}mp4{% endif %}">
     </video>
   {% when 'youtube' %}
