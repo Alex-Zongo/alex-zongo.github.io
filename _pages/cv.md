@@ -3,7 +3,7 @@ layout: archive
 title: "CV"
 permalink: /cv/
 author_profile: true
-cv_updated: "October 2026"
+cv_updated: "December 2026"
 excerpt: "Curriculum vitae of Alex Zongo, PhD candidate in aerospace engineering at The George Washington University."
 redirect_from:
   - /resume
