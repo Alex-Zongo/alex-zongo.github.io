@@ -1,0 +1,63 @@
+{% comment %} How the four research themes connect. Each box links to its theme below. {% endcomment %}
+<figure class="research-map fig">
+  <svg class="research-map__svg" viewBox="0 0 900 400" role="group" aria-label="How the four research themes connect. Trajectory prediction and foundation models feed the robust controller. The controller&#39;s maneuvers set the energy cost, and energy limits constrain the controller. Prediction and foundation models share air traffic control communication. World models for multi-agent planning sit at the center as the next step.">
+    <defs>
+      <marker id="rmap-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" class="rmap-ah"/></marker>
+    </defs>
+
+    <a href="#outlook" class="rmap-center">
+      <rect x="330" y="160" width="240" height="80" rx="40"/>
+      <text x="450" y="194" text-anchor="middle" class="rmap-name">World models for</text>
+      <text x="450" y="214" text-anchor="middle" class="rmap-name">multi-agent planning</text>
+    </a>
+    <text x="450" y="260" text-anchor="middle" class="rmap-note">next</text>
+
+    <a href="#speech-trajectory" class="rmap-node rmap--blue">
+      <rect x="20" y="30" width="260" height="84" rx="12"/>
+      <text x="40" y="58" class="rmap-kicker">02 PREDICTION</text>
+      <text x="40" y="82" class="rmap-name">Trajectory prediction</text>
+      <text x="40" y="101" class="rmap-note">conditioned on ATC advisories (ASR)</text>
+    </a>
+    <a href="#foundation-models" class="rmap-node rmap--purple">
+      <rect x="620" y="30" width="260" height="84" rx="12"/>
+      <text x="640" y="58" class="rmap-kicker">03 LANGUAGE</text>
+      <text x="640" y="82" class="rmap-name">Foundation models</text>
+      <text x="640" y="101" class="rmap-note">in the control loop</text>
+    </a>
+    <a href="#robust-control" class="rmap-node rmap--teal">
+      <rect x="20" y="286" width="260" height="84" rx="12"/>
+      <text x="40" y="314" class="rmap-kicker">01 CONTROL</text>
+      <text x="40" y="338" class="rmap-name">Robust learning-based control</text>
+      <text x="40" y="357" class="rmap-note">and run-time safety filters</text>
+    </a>
+    <a href="#aam-operations" class="rmap-node rmap--gold">
+      <rect x="620" y="286" width="260" height="84" rx="12"/>
+      <text x="640" y="314" class="rmap-kicker">04 ENERGY</text>
+      <text x="640" y="338" class="rmap-name">Power and aircraft modeling</text>
+      <text x="640" y="357" class="rmap-note">for advanced air mobility</text>
+    </a>
+
+    <g class="rmap-edges">
+      <path d="M150 114 V286" marker-end="url(#rmap-ah)"/>
+      <path d="M620 92 C420 110 300 200 240 286" marker-end="url(#rmap-ah)"/>
+      <path d="M280 318 H620" marker-end="url(#rmap-ah)"/>
+      <path d="M620 342 H280" marker-end="url(#rmap-ah)" stroke-dasharray="4 4"/>
+      <path d="M280 72 H620" stroke-dasharray="2 5" opacity=".6"/>
+    </g>
+    <g class="rmap-labels">
+      <text x="138" y="196" text-anchor="end">predicted intruder</text>
+      <text x="138" y="212" text-anchor="end">trajectories</text>
+      <text x="585" y="146">intent and resolution</text>
+      <text x="585" y="162">advisories</text>
+      <text x="450" y="310" text-anchor="middle">conflict resolution maneuvers</text>
+      <text x="450" y="362" text-anchor="middle">energy reserve constraints</text>
+      <text x="450" y="64" text-anchor="middle">ATC voice communication</text>
+    </g>
+  </svg>
+
+  <ol class="research-map__list">
+    {% for t in site.data.research.thrusts %}
+    <li class="thrust--{{ t.accent }}"><a href="#{{ t.id }}"><span>0{{ forloop.index }} {{ t.stage }}</span>{{ t.title }}</a></li>
+    {% endfor %}
+  </ol>
+</figure>

@@ -342,3 +342,12 @@ html[data-theme="dark"] {
 }
 .cv-viewer__fallback { padding: 1.2em; margin: 0; }
 @media (max-width: 640px) { .cv-viewer object { height: 70vh; min-height: 420px; } }
+
+/* Homepage service: peer reviews */
+.peer-reviews {
+  margin: 0 0 1.2em;
+  p { margin: 0 0 0.3em; }
+  .peer-reviews__kind { margin-top: 0.6em; font-size: 0.85rem; color: var(--global-muted-color); }
+  ul { margin: 0 0 0.4em; padding-left: 1.1em; columns: 2 18em; column-gap: 2em; }
+  li { margin: 0 0 0.3em; font-size: 0.92rem; break-inside: avoid; }
+}

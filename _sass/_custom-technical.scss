@@ -13,12 +13,6 @@ body {
   -moz-osx-font-smoothing: grayscale;
   letter-spacing: -0.003em;
 
-  /* Faint blueprint grid behind everything */
-  background-image:
-    linear-gradient(var(--global-grid-color) 1px, transparent 1px),
-    linear-gradient(90deg, var(--global-grid-color) 1px, transparent 1px);
-  background-size: 34px 34px;
-  background-position: -1px -1px;
 }
 
 a {
@@ -1395,4 +1389,15 @@ h2.pub-section__head { font-size: .8rem; }
 }
 .pub__title a:hover, .ecard__title a:hover {
   color: var(--global-link-color-hover);
+}
+
+/* Sidebar details wrap instead of being clipped (long employer names) */
+.author__urls li {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.35;
+  padding-left: 1.6em;
+  text-indent: -1.6em;
+  i { text-indent: 0; }
 }

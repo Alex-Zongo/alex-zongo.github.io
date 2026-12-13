@@ -3,35 +3,12 @@ permalink: /
 title: "Alex Zongo"
 hide_title: true
 excerpt: "Safe multi-agent learning and decision-making for autonomous aircraft."
-author_profile: true
+layout: home
+author_profile: false
 redirect_from:
   - /about/
   - /about.html
 ---
-
-{% include home-hero.html %}
-
-{% include home-selected.html %}
-
-<p class="mono-label section-label">about me</p>
-
-I am a PhD candidate in [**Mechanical and Aerospace Engineering**](https://mae.engineering.gwu.edu/) at [**The George Washington University**](https://www.gwu.edu/), advised by Prof. [**Peng Wei**](https://web.seas.gwu.edu/pwei/) in the **Intelligent Aerospace Systems Lab (IASL)**. In Summer 2026 I was a Visiting Researcher at **UC Berkeley** ([CITRIS and the Banatao Institute](https://citris-uc.org/)) with Prof. [**Alexandre Bayen**](https://bayen.berkeley.edu/alex-bayen), working on multi-modal aircraft trajectory prediction.
-
-My research asks how learned decision-makers, such as reinforcement learning policies and generative AI, can be trusted in safety-critical multi-agent systems. I work on separation assurance for drones and advanced air mobility, with theory (adversarial robustness bounds), algorithms (multi-agent RL and runtime safety filters), and closed-loop evaluation in air traffic simulation.
-
-Before GWU, I earned a master's in Control Science and Engineering at [**Tsinghua University**](https://www.tsinghua.edu.cn/en/), where I worked on reinforcement learning for fault-tolerant flight control, and a B.S. in Aircraft Design and Engineering at [**Beihang University (BUAA)**](https://ev.buaa.edu.cn/), after earlier studies at [**National Cheng Kung University**](https://web.ncku.edu.tw/index.php?Lang=en). Full details are in my [CV]({{ '/files/cv.pdf' | relative_url }}).
-
-<p class="mono-label section-label">research themes</p>
-
-<div class="themes">
-{% for theme in site.data.profile.themes %}
-  <div class="theme">
-    <h3 class="theme__title"><a href="{{ '/research/' | relative_url }}#{{ theme.anchor }}">{{ theme.title }}</a></h3>
-    <p class="theme__text">{{ theme.text }}</p>
-    <p class="theme__links">{% for l in theme.links %}<a href="{{ l.url | relative_url }}">{{ l.label }}</a>{% endfor %}</p>
-  </div>
-{% endfor %}
-</div>
 
 <p class="mono-label section-label">news</p>
 <div class="timeline" markdown="1">
@@ -125,9 +102,30 @@ Before GWU, I earned a master's in Control Science and Engineering at [**Tsinghu
 </div>
 </details>
 
+{% include home-selected.html %}
+
 <p class="mono-label section-label">service</p>
 
-**Reviewer.** *Journals:* Journal of Guidance, Control, and Dynamics; IEEE Transactions on Aerospace and Electronic Systems; IEEE Transactions on Intelligent Transportation Systems; Transportation Research Part C; Journal of Aerospace Information Systems; Engineering Applications of Artificial Intelligence. *Conferences:* IEEE CDC, IEEE ITSC, AAAI, ICRA, ICGNC.
+<div class="peer-reviews" markdown="0">
+<p><strong>Peer Reviews</strong></p>
+<p class="peer-reviews__kind">Journals</p>
+<ul>
+<li><a href="https://arc.aiaa.org/journal/jgcd">Journal of Guidance, Control, and Dynamics</a></li>
+<li><a href="https://ieeexplore.ieee.org/xpl/RecentIssue.jsp?punumber=7">IEEE Transactions on Aerospace and Electronic Systems</a></li>
+<li><a href="https://ieeexplore.ieee.org/xpl/RecentIssue.jsp?punumber=6979">IEEE Transactions on Intelligent Transportation Systems</a></li>
+<li><a href="https://www.sciencedirect.com/journal/transportation-research-part-c-emerging-technologies">Transportation Research Part C: Emerging Technologies</a></li>
+<li><a href="https://arc.aiaa.org/journal/jais">Journal of Aerospace Information Systems</a></li>
+<li><a href="https://www.sciencedirect.com/journal/engineering-applications-of-artificial-intelligence">Engineering Applications of Artificial Intelligence</a></li>
+</ul>
+<p class="peer-reviews__kind">Conferences</p>
+<ul>
+<li><a href="https://ieeecss.org/conferences">IEEE Conference on Decision and Control (CDC)</a></li>
+<li><a href="https://ieee-itss.org/conf/itsc/">IEEE Intelligent Transportation Systems Conference (ITSC)</a></li>
+<li><a href="https://aaai.org/conference/aaai/">AAAI Conference on Artificial Intelligence</a></li>
+<li><a href="https://www.ieee-ras.org/conferences-workshops/fully-sponsored/icra">IEEE International Conference on Robotics and Automation (ICRA)</a></li>
+<li>International Conference on Guidance, Navigation and Control (ICGNC)</li>
+</ul>
+</div>
 
 **Organizing.** Hosted the 2024 *Safe and Responsible AI* workshop at GWU, with speakers from the FAA, Johns Hopkins APL, MIT Lincoln Laboratory, and NIST.
 

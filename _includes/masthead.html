@@ -6,7 +6,7 @@
       <nav aria-label="Main navigation" id="site-nav" class="greedy-nav">
         <button type="button" aria-label="More navigation links" aria-controls="overflow-navigation" aria-expanded="false"><span class="navicon"></span></button>
         <ul class="visible-links">
-          <li class="masthead__menu-item masthead__menu-item--lg persist"><a href="{{ base_path }}/">{{ site.title }}</a></li>
+          <li class="masthead__menu-item masthead__menu-item--lg persist"><a class="site-brand" href="{{ base_path }}/"><span class="site-brand__mark" aria-hidden="true"></span>Alex&rsquo;s space</a></li>
           {% for link in site.data.navigation.main %}
             {% if link.url contains 'http' %}
               {% assign domain = '' %}

@@ -1,0 +1,43 @@
+{% include base_path %}
+<section class="home-bio" id="home-bio" aria-labelledby="home-bio-name">
+  <div class="home-bio__side">
+    <img class="home-bio__photo" src="{{ '/images/profile-portrait.jpg' | relative_url }}" alt="Portrait of {{ site.author.name }}" width="720" height="720" fetchpriority="high">
+    <ul class="home-bio__facts">
+      {% if site.author.location %}<li><i class="fas fa-fw fa-location-dot" aria-hidden="true"></i>{{ site.author.location }}</li>{% endif %}
+      {% if site.author.employer %}<li><i class="fas fa-fw fa-building-columns" aria-hidden="true"></i>{{ site.author.employer }}</li>{% endif %}
+    </ul>
+  </div>
+
+  <div class="home-bio__main">
+    <p class="home-bio__hello">Hello! I am</p>
+    <h2 id="home-bio-name" class="home-bio__name">{{ site.author.name }}</h2>
+    <p class="home-bio__focus">Aerospace Engineering <span aria-hidden="true">&times;</span> Safe AI for Control <span aria-hidden="true">&times;</span> Multi-Agent Reinforcement Learning</p>
+    <p class="home-bio__lead">I develop safe AI-based control theory and algorithms for aircraft autonomy and multi-agent systems.</p>
+
+    <div class="home-bio__text">
+      <p>I am a PhD candidate in <a href="https://mae.engineering.gwu.edu/"><strong>Mechanical and Aerospace Engineering</strong></a> at <a href="https://www.gwu.edu/"><strong>The George Washington University</strong></a>, advised by Prof. <a href="https://web.seas.gwu.edu/pwei/"><strong>Peng Wei</strong></a> in the <strong>Intelligent Aerospace Systems Lab (IASL)</strong>. In Summer 2026 I was a Visiting Researcher at <strong>UC Berkeley</strong> (<a href="https://citris-uc.org/">CITRIS and the Banatao Institute</a>) with Prof. <a href="https://bayen.berkeley.edu/alex-bayen"><strong>Alexandre Bayen</strong></a>, working on multi-modal aircraft trajectory prediction.</p>
+      <p>My research asks how learned decision-makers, such as reinforcement learning policies and generative AI, can be trusted in safety-critical multi-agent systems. I work on separation assurance for drones and advanced air mobility, with theory (adversarial robustness bounds), algorithms (multi-agent RL and runtime safety filters), and closed-loop evaluation in air traffic simulation.</p>
+      <p>Before GWU, I earned a master's in Control Science and Engineering at <a href="https://www.tsinghua.edu.cn/en/"><strong>Tsinghua University</strong></a>, where I worked on reinforcement learning for fault-tolerant flight control, and a B.S. in Aircraft Design and Engineering at <a href="https://ev.buaa.edu.cn/"><strong>Beihang University (BUAA)</strong></a>, after earlier studies at <a href="https://web.ncku.edu.tw/index.php?Lang=en"><strong>National Cheng Kung University</strong></a>. Full details are in my <a href="{{ '/cv/' | relative_url }}">CV</a>.</p>
+    </div>
+
+    <div class="hero__actions home-bio__links">
+      <a class="btn-pill btn-pill--solid" href="{{ '/files/cv.pdf' | relative_url }}"><i class="fa-solid fa-file-lines" aria-hidden="true"></i> CV (PDF)</a>
+      <a class="btn-pill" href="mailto:{{ site.author.email }}"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Email</a>
+      {% if site.author.googlescholar %}<a class="btn-pill" href="{{ site.author.googlescholar }}" target="_blank" rel="noopener"><i class="ai ai-google-scholar" aria-hidden="true"></i> Scholar</a>{% endif %}
+      {% if site.author.github %}<a class="btn-pill" href="https://github.com/{{ site.author.github }}" target="_blank" rel="noopener"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</a>{% endif %}
+      {% if site.author.linkedin %}<a class="btn-pill" href="https://www.linkedin.com/in/{{ site.author.linkedin }}/" target="_blank" rel="noopener"><i class="fa-brands fa-linkedin" aria-hidden="true"></i> LinkedIn</a>{% endif %}
+      {% if site.author.openreview %}<a class="btn-pill" href="{{ site.author.openreview }}" target="_blank" rel="noopener"><i class="fa-solid fa-file-pen" aria-hidden="true"></i> OpenReview</a>{% endif %}
+    </div>
+
+    {% if site.data.profile.opportunities.active %}
+    <aside class="research-availability" aria-label="Research opportunities">
+      <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+      <div>
+        <strong>{{ site.data.profile.opportunities.title }}</strong>
+        <p>{{ site.data.profile.opportunities.description }}</p>
+        <a href="mailto:{{ site.author.email }}?subject={{ site.data.profile.opportunities.email_subject | uri_escape }}">Let's connect <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+      </div>
+    </aside>
+    {% endif %}
+  </div>
+</section>

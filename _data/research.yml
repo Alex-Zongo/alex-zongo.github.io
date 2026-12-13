@@ -14,14 +14,13 @@ thrusts:
     title: "Robust learning-based control with design-time controller synthesis and run-time safety filters"
     tagline: "Safety built in during training, and/or checked again during flight."
     motivation: >
-      Aircraft keep apart using positions that each of them broadcasts from GPS. Jamming or spoofing
-      can corrupt those positions, and a controller trained on clean data may act with confidence on
-      traffic observation that is not really there. Retraining for every new failure is not practical either.
+      Drone delivery is scaling. As such, autonomously managing an airspace of unmanned aerial systems requires careful design and safety considerations, especially the vulnerabilities due to GPS and Remote ID broadcasts. Jamming or spoofing
+      can corrupt those positions, and an AI-based controller trained on clean data may act with confidence on degraded traffic observation. Retraining for every new possible failure scenario is not practical either.
     approach: >
       At design time, we train multi-agent reinforcement learning policies against a bounded adversary that
-      corrupts what the policies observe. 
+      corrupts what the control policies observe.
       We show that the robust policy behavior stays close under clean and corrupted inputs.
-      Alternatively, at run time, we place safety filters around a nominally trained policy and study whether it is better to correct
+      Alternatively, at run time, we place safety filters, through control barrier functions, around a nominally trained policy and study whether it is better to correct
       its (assumed) degraded inputs or to filter its output actions.
     papers:
       - /publication/2026-cdc-robust-marl
@@ -32,14 +31,14 @@ thrusts:
     stage: "Prediction"
     question: "Can we predict the trajectory of an aircraft, given an air traffic control advisory?"
     animation: "atc-speech"
-    animation_caption: "Air traffic control advisory can be ambiguous, especially when machine transcribed to be used for trajectory prediction. Given the uncertainty resulting from mistranscribed ATC advisory, how do still make resonable prediction that also accounting for the various possible trajectories an aicraft can take depending on its type, performance characteristics and perhaps even the pilot?"
+    animation_caption: "An air traffic control advisory can be ambiguous, especially when it is machine transcribed for trajectory prediction. Given the uncertainty from a mistranscribed ATC advisory, how do we still make reasonable predictions that also account for the various trajectories an aircraft can take depending on its type, performance characteristics, and perhaps even the pilot?"
     title: "Multimodal generative models for aircraft trajectory prediction conditioned on automatic speech recognition (ASR)"
     tagline: "Using ATC advisory to anticipate a maneuver before surveillance radars do."
     motivation: >
-      An air traffic control advisory often determine how an aircraft maneuvers, which is further translated to its trajectory changes shown in surveillance data. But the advisory or instruction reaches a prediction model through automatic speech recognition, which can drop or
-      mistranscribe words. Moreover pilots carry out the same ATC advisory in different ways.
+      An air traffic control advisory often determines how an aircraft maneuvers, which further translates into the trajectory changes seen in surveillance data. But the advisory or instruction reaches a prediction model through automatic speech recognition, which can drop or
+      mistranscribe words. Moreover, pilots carry out the same ATC advisory in different ways.
     approach: >
-      We combine flight tracks with transcribed ATC radio communication, by first estimating the possible meanings of each transmission,
+      We combine flight tracks with transcribed ATC radio communication by first estimating the possible meanings of each transmission,
       and then use flow matching to generate a range of future trajectories for each semantic understanding of the ATC instruction. This work started
       during my visit to UC Berkeley.
     papers:
@@ -64,16 +63,16 @@ thrusts:
   - id: aam-operations
     accent: "gold"
     stage: "Energy"
-    question: "What does separation assurance  cost to eVTOL aircraft in advanced air mobility?"
+    question: "What does separation assurance cost eVTOL aircraft in advanced air mobility?"
     animation: "aam-energy"
-    animation_caption: "Conflict resolution maneuvers adds a small energy cost. Values are from the ICNS 2026 study."
+    animation_caption: "Conflict resolution maneuvers add a small energy cost. Values are from the ICNS 2026 study."
     title: "Power and aircraft modeling for advanced air mobility in practical aviation operations"
     tagline: "Battery limits meet real traffic."
     motivation: >
       Electric vertical takeoff and landing aircraft fly on limited battery energy. Every maneuver to avoid other
-      traffic uses some of that energy, and the reserve  carry has to cover unforeseen traffic.
+      traffic uses some of that energy, and the reserve they carry has to cover unforeseen traffic.
     approach: >
-      We couple physics-based power models of eVTOL with dense traffic simulation to measure the energy
+      We couple physics-based power models of eVTOL aircraft with dense traffic simulation to measure the energy
       cost of keeping separation, from route planning before departure to maneuvers in flight.
     papers:
       - /publication/2026-01-15-eVTOL_energy_consumption

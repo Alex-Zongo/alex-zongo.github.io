@@ -1,34 +1,35 @@
 {% include base_path %}
-<section class="hero" aria-label="Introduction">
-  <div class="hero__banner" aria-hidden="false">{% include figures/hero-airspace.html %}</div>
-  <!-- <h1 class="hero__name">Alex&nbsp;Zongo</h1> -->
-  <p class="hero__status">
-    <!-- <span class="status-pill"><span class="status-dot"></span>PhD&nbsp;Candidate&nbsp;·&nbsp;GWU&nbsp;·&nbsp;IASL</span> -->
-    <span class="status-pill"><span class="status-dot"></span>PhD&nbsp;Candidate&nbsp;@&nbsp;IASL&nbsp;·&nbsp;GWU</span>
-
-  </p>
-  <p class="hero__tagline">
-    I develop safe AI-based control theory and algorithms for aircraft autonomy and multi-agent systems.
-  </p>
-  <p class="hero__blurb">
-    My work spans robust multi-agent reinforcement learning, safety filtering in learned control policies, and generative AI in the control loop of safety-critical systems. 
-    <!-- Ongoing: world (action) models for multi-agent planning. -->
-  </p>
-
-  <div class="hero__actions">
-    <a class="btn-pill btn-pill--solid" href="{{ '/files/cv.pdf' | relative_url }}"><i class="fa-solid fa-file-lines" aria-hidden="true"></i> CV (PDF)</a>
-    <a class="btn-pill" href="{{ site.author.googlescholar }}" target="_blank" rel="noopener"><i class="ai ai-google-scholar" aria-hidden="true"></i> Scholar</a>
-    <a class="btn-pill" href="https://github.com/{{ site.author.github }}" target="_blank" rel="noopener"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</a>
-    <a class="btn-pill" href="mailto:{{ site.author.email }}"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Email</a>
+<section class="home-hero" aria-label="Research theme">
+  <svg class="home-hero__sky" viewBox="0 0 1200 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="hh-dusk" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#22324f"/><stop offset=".42" stop-color="#5d6683"/><stop offset=".72" stop-color="#b98a86"/><stop offset="1" stop-color="#eab58a"/>
+      </linearGradient>
+      <radialGradient id="hh-sun" cx=".7" cy=".98" r=".6">
+        <stop offset="0" stop-color="#ffe2b8" stop-opacity=".8"/><stop offset=".45" stop-color="#ffc08a" stop-opacity=".2"/><stop offset="1" stop-color="#ffc08a" stop-opacity="0"/>
+      </radialGradient>
+      <filter id="hh-cloud" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency=".0024 .009" numOctaves="4" seed="11"/>
+        <feColorMatrix values="0 0 0 0 1  0 0 0 0 .92  0 0 0 0 .88  0 0 0 1.5 -.8"/>
+        <feGaussianBlur stdDeviation="2.5"/>
+      </filter>
+      <linearGradient id="hh-cf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".35" stop-color="#fff"/></linearGradient>
+      <mask id="hh-cm"><rect y="260" width="1200" height="380" fill="url(#hh-cf)"/></mask>
+    </defs>
+    <rect width="1200" height="640" fill="url(#hh-dusk)"/>
+    <rect width="1200" height="640" fill="url(#hh-sun)"/>
+    <rect y="260" width="1200" height="380" filter="url(#hh-cloud)" opacity=".45" mask="url(#hh-cm)"/>
+    <path d="M0 596 C90 590 150 578 210 584 C260 589 300 570 350 576 C420 584 470 592 560 588 C650 584 700 572 760 578 C830 586 900 594 1000 590 C1080 586 1140 580 1200 584 V640 H0Z" fill="#1b1520"/>
+    <path d="M0 612 C200 606 420 616 640 610 C860 604 1020 614 1200 608 V640 H0Z" fill="#120d16"/>
+  </svg>
+  <canvas class="home-hero__flock" aria-hidden="true"></canvas>
+  <div class="home-hero__inner">
+    <a class="home-hero__theme" href="{{ '/research/' | relative_url }}">
+      <h1 class="home-hero__title">Between Learning and Guarantees</h1>
+      <p class="home-hero__sub">Robust decision-making for learning multi-agent systems</p>
+    </a>
   </div>
-  {% if site.data.profile.opportunities.active %}
-  <aside class="research-availability" aria-label="Research opportunities">
-    <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
-    <div>
-      <strong>{{ site.data.profile.opportunities.title }}</strong>
-      <p>{{ site.data.profile.opportunities.description }}</p>
-      <a href="mailto:{{ site.author.email }}?subject={{ site.data.profile.opportunities.email_subject | uri_escape }}">Let's connect <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-    </div>
-  </aside>
-  {% endif %}
+  <a class="home-hero__go" href="{{ '/research/' | relative_url }}">See research <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+  <a class="home-hero__scroll" href="#home-bio" aria-label="Scroll down to the introduction"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></a>
 </section>
+<script defer src="{{ '/assets/js/murmuration.js' | relative_url }}"></script>

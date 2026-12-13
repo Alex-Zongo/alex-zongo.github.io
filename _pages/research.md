@@ -2,7 +2,8 @@
 layout: archive
 title: "Research"
 permalink: /research/
-author_profile: true
+author_profile: false
+wide: true
 excerpt: "Safe multi-agent learning and decision-making for autonomous aircraft and drones."
 ---
 
@@ -11,27 +12,12 @@ excerpt: "Safe multi-agent learning and decision-making for autonomous aircraft 
 
 <p class="pub-intro">{{ r.intro }}</p>
 
-<nav class="thrust-tiles" aria-label="Research themes">
-  {% for t in r.thrusts %}
-  {% assign n = 0 %}{% assign venues = "" | split: "" %}
-  {% for url in t.papers %}{% assign p = site.publications | where: 'url', url | first %}{% if p %}{% assign n = n | plus: 1 %}{% assign venues = venues | push: p.venue_short %}{% endif %}{% endfor %}
-  <a class="thrust-tile thrust--{{ t.accent }}" href="#{{ t.id }}">
-    {% if t.animation %}<span class="thrust-tile__media" aria-hidden="true">{% include figures/{{ t.animation }}.html %}</span>{% endif %}
-    <span class="thrust-tile__body">
-      <span class="thrust-tile__meta"><span class="thrust-tile__num">0{{ forloop.index }}</span><span class="thrust-tile__stage">{{ t.stage }}</span></span>
-      <span class="thrust-tile__q">{{ t.question }}</span>
-      <span class="thrust-tile__title">{{ t.title }}</span>
-      <span class="thrust-tile__foot">{{ n }} paper{% if n != 1 %}s{% endif %}, {{ venues | join: ", " }} <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></span>
-    </span>
-  </a>
-  {% endfor %}
-</nav>
-{% if r.loop_caption %}<p class="thrust-loop">{{ r.loop_caption }}</p>{% endif %}
+{% include research-map.html %}
 
 {% for t in r.thrusts %}
 <section class="thrust thrust--{{ t.accent }}" id="{{ t.id }}" aria-labelledby="{{ t.id }}-title">
   <header class="thrust__head">
-    <div class="thrust__eyebrow"><span class="thrust__num" aria-hidden="true">0{{ forloop.index }}</span><span class="thrust__stage">Theme {{ forloop.index }}</span></div>
+    <div class="thrust__eyebrow"><span class="thrust__num" aria-hidden="true">0{{ forloop.index }}</span><span class="thrust__stage">{{ t.stage }}</span></div>
     <h2 id="{{ t.id }}-title" class="thrust__title">{{ t.title }}</h2>
     <p class="thrust__tagline">{{ t.tagline }}</p>
   </header>
@@ -76,7 +62,7 @@ excerpt: "Safe multi-agent learning and decision-making for autonomous aircraft 
 </section>
 {% endfor %}
 
-<aside class="thrust-outlook">
+<aside class="thrust-outlook" id="outlook">
   <h2>{{ r.outlook.title }}</h2>
   <p>{{ r.outlook.text }}</p>
 </aside>

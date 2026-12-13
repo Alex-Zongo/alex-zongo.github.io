@@ -1,0 +1,20 @@
+---
+layout: default
+---
+{% comment %} Homepage: full-width hero, then a single centered column without the sidebar. {% endcomment %}
+{% include base_path %}
+{% include head/custom.html %}
+
+{% include home-hero.html %}
+
+<div id="main" class="home-main" role="main" tabindex="-1">
+  <article class="page home-page" itemscope itemtype="http://schema.org/Person">
+    {% if page.excerpt %}<meta itemprop="description" content="{{ page.excerpt | markdownify | strip_html | strip_newlines | escape_once }}">{% endif %}
+    <div class="page__inner-wrap">
+      <section class="page__content" itemprop="text">
+        {% include home-bio.html %}
+        {{ content }}
+      </section>
+    </div>
+  </article>
+</div>
