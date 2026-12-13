@@ -1,6 +1,6 @@
 intro: >
   AI-based controllers, such as reinforcement learning policies and generative models, are increasingly asked to act in safety-critical multi-agent systems.
-  My research asks what it takes to trust them there, especially when the information they act on is degraded, delayed, or adversarial. Air traffic is the proving ground with multiple interacting agents, hard safety constraints, and imperfect sensing/observation.
+  My research asks what it takes to trust them there, especially when the information they act on is degraded, delayed, or adversarial. Air traffic is the proving ground with multiple interacting aircraft/agents in the sky, hard safety constraints, and imperfect sensing/observation.
 themes_label: "Research themes"
 thrusts:
   - id: robust-control
@@ -14,7 +14,7 @@ thrusts:
     title: "Robust learning-based control with design-time controller synthesis and run-time safety filters"
     tagline: "Safety built in during training, and/or checked again during flight."
     motivation: >
-      Drone delivery is scaling. As such, autonomously managing an airspace of unmanned aerial systems requires careful design and safety considerations, especially the vulnerabilities due to GPS and Remote ID broadcasts. Jamming or spoofing
+      Drone delivery is scaling. As such, autonomously managing an airspace of unmanned aircraft systems requires careful design and safety considerations, especially the vulnerabilities due to GPS and Remote ID broadcasts. Jamming or spoofing
       can corrupt those positions, and an AI-based controller trained on clean data may act with confidence on degraded traffic observation. Retraining for every new possible failure scenario is not practical either.
     approach: >
       At design time, we train multi-agent reinforcement learning policies against a bounded adversary that
