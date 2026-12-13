@@ -211,6 +211,21 @@
   max-width: 46ch;
 }
 .home-bio__text p { max-width: 70ch; font-size: 0.94em; line-height: 1.6; }
+.home-bio__role {
+  display: inline-block;
+  padding: 0.12em 0.65em;
+  border-radius: 999px;
+  background: var(--global-accent);
+  color: #fff;
+  font-size: 0.72em;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  white-space: nowrap;
+  vertical-align: 0.12em;
+}
+html[data-theme="dark"] .home-bio__role { color: #0d1117; }
 .home-bio__links { margin: 1.4em 0 0; }
 
 html[data-theme="dark"] .page__content .home-bio__focus { color: #f2a070; }
