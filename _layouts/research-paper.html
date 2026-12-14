@@ -1,0 +1,110 @@
+---
+layout: default
+---
+{% comment %}
+  Paper project page (Nerfies / Def-MARL style).
+  Content lives in _data/papers/<page.paper>.yml; the abstract and BibTeX come from the publication front matter.
+  Section block types: text, heading, equation, statement, figure, figures, anim, video, algorithm.
+{% endcomment %}
+{% assign paper = site.data.papers[page.paper] %}
+<main id="main" class="research-paper" tabindex="-1">
+  <article itemscope itemtype="https://schema.org/ScholarlyArticle">
+    <header class="rp-header">
+      <nav class="rp-back" aria-label="Breadcrumb"><a href="{{ '/research/' | relative_url }}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Research</a> <span aria-hidden="true">·</span> <a href="{{ '/publications/' | relative_url }}">All publications</a></nav>
+      <h1 itemprop="headline">{{ page.title }}</h1>
+      {% assign multi_affil = false %}{% if paper.affiliations.size > 1 %}{% assign multi_affil = true %}{% endif %}
+      <p class="rp-authors">
+        {% for author in paper.authors %}<span class="rp-author">{% if author.url %}<a href="{{ author.url | relative_url }}"{% unless author.url contains '://' %}{% else %} target="_blank" rel="noopener"{% endunless %}>{{ author.name }}</a>{% else %}{{ author.name }}{% endif %}{% if multi_affil %}<sup>{{ author.affil | join: ',' }}</sup>{% endif %}</span>{% unless forloop.last %}<span class="rp-sep">,</span> {% endunless %}{% endfor %}
+      </p>
+      <p class="rp-affiliations">
+        {% for aff in paper.affiliations %}<span>{% if multi_affil %}<sup>{{ aff.id }}</sup>{% endif %}{{ aff.name }}</span>{% endfor %}
+      </p>
+      {% if paper.venue %}<p class="rp-venue">{{ paper.venue }}</p>{% endif %}
+      <div class="rp-links">
+        {% if page.paperurl %}<a href="{{ page.paperurl | relative_url }}"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Paper</a>{% endif %}
+        {% if paper.pdfurl %}<a href="{{ paper.pdfurl }}"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Paper</a>{% endif %}
+        {% if page.preprinturl %}<a href="{{ page.preprinturl | relative_url }}"><i class="fa-solid fa-file-lines" aria-hidden="true"></i> {% if page.preprinturl contains 'arxiv' %}arXiv{% else %}Preprint{% endif %}</a>{% endif %}
+        {% if page.posterurl %}<a href="{{ page.posterurl | relative_url }}"><i class="fa-solid fa-image" aria-hidden="true"></i> Poster</a>{% endif %}
+        {% if page.slidesurl %}<a href="{{ page.slidesurl | relative_url }}"><i class="fa-solid fa-display" aria-hidden="true"></i> Slides</a>{% endif %}
+        {% if page.codeurl %}<a href="{{ page.codeurl | relative_url }}"><i class="fa-brands fa-github" aria-hidden="true"></i> Code</a>{% endif %}
+        {% if page.videourl %}<a href="{{ page.videourl | relative_url }}"><i class="fa-solid fa-play" aria-hidden="true"></i> Video</a>{% endif %}
+        {% if page.bibtex %}<a href="#bibtex"><i class="fa-solid fa-quote-right" aria-hidden="true"></i> BibTeX</a>{% endif %}
+      </div>
+      {% if paper.awards %}
+      <ul class="rp-awards" aria-label="Paper awards">
+        {% for award in paper.awards %}<li>{% if award.url %}<a href="{{ award.url }}" target="_blank" rel="noopener">{% endif %}<i class="fa-solid fa-trophy" aria-hidden="true"></i> {{ award.name }}{% if award.url %}</a>{% endif %}</li>{% endfor %}
+      </ul>
+      {% endif %}
+    </header>
+
+    {% if paper.teaser %}
+    <section class="rp-teaser" aria-label="Demo">
+      {% for block in paper.teaser %}{% include paper-block.html block=block %}{% endfor %}
+    </section>
+    {% endif %}
+
+    {% assign abstract = paper.abstract | default: page.abstract %}
+    {% if abstract %}
+    <section class="rp-section rp-abstract" id="abstract" aria-labelledby="abstract-title">
+      <h2 id="abstract-title">Abstract</h2>
+      <div class="rp-prose">{{ abstract | markdownify }}</div>
+    </section>
+    {% endif %}
+
+    {% for section in paper.sections %}
+    <section class="rp-section" id="{{ section.id }}" aria-labelledby="{{ section.id }}-title">
+      <h2 id="{{ section.id }}-title">{{ section.title }}</h2>
+      {% for block in section.blocks %}{% include paper-block.html block=block %}{% endfor %}
+    </section>
+    {% endfor %}
+
+    {% if paper.related %}
+    <section class="rp-section" id="related" aria-labelledby="related-title">
+      <h2 id="related-title">{{ paper.related.title | default: 'Related Work' }}</h2>
+      {% if paper.related.text %}<div class="rp-prose">{{ paper.related.text | markdownify }}</div>{% endif %}
+      <ul class="rp-related">
+        {% for item in paper.related.items %}<li><a href="{{ item.url | relative_url }}">{{ item.title }}</a>{% if item.venue %} <span class="rp-related__venue">{{ item.venue }}</span>{% endif %}{% if item.text %}<br><span class="rp-related__text">{{ item.text }}</span>{% endif %}</li>{% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    {% if page.bibtex %}
+    <section class="rp-section" id="bibtex" aria-labelledby="bibtex-title">
+      <h2 id="bibtex-title">BibTeX</h2>
+      <div class="rp-bibtex">
+        <button type="button" class="rp-copy" hidden><i class="fa-solid fa-copy" aria-hidden="true"></i> Copy</button>
+        <span class="rp-copy-status" role="status"></span>
+        <pre><code>{{ page.bibtex | escape }}</code></pre>
+      </div>
+    </section>
+    {% endif %}
+
+    <footer class="rp-footer">
+      {% if paper.acknowledgement %}<p><strong>Acknowledgement.</strong> {{ paper.acknowledgement }}</p>{% endif %}
+      {% if page.presentation %}<p><a href="{{ page.presentation | relative_url }}">Presentation details <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></p>{% endif %}
+      <p>Page layout adapted from <a href="https://nerfies.github.io/">Nerfies</a> and <a href="https://mit-realm.github.io/def-marl/">Def-MARL</a>.</p>
+    </footer>
+  </article>
+</main>
+<script>
+(function () {
+  var root = document.querySelector('.research-paper');
+  var button = root && root.querySelector('.rp-copy');
+  if (!button) return;
+  var status = root.querySelector('.rp-copy-status');
+  var code = root.querySelector('.rp-bibtex code');
+  button.hidden = false;
+  button.addEventListener('click', function () {
+    var text = code.textContent.trim();
+    var done = function (ok) { status.textContent = ok ? 'Copied.' : 'Copy failed. Select the text below.'; };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+    } else {
+      var range = document.createRange(); range.selectNodeContents(code);
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+      try { done(document.execCommand('copy')); } catch (e) { done(false); }
+      sel.removeAllRanges();
+    }
+  });
+})();
+</script>

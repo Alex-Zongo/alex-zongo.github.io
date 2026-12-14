@@ -1,0 +1,616 @@
+# Paper project page for "Generative Aircraft Trajectory Prediction with Flow Matching Conditioned on Air
+# Traffic Control Transcription" (layout: research-paper). Text, equations, figures, and tables follow the
+# paper (Dec 11, 2026 version). Inline math: $$...$$. Equation, figure, and table numbers follow the paper.
+
+venue: "Preprint, 2026"
+
+authors:
+  - name: "Alex Zongo"
+    url: "/"
+    affil: [1]
+  - name: "Mathurin Petit"
+    affil: [2]
+  - name: "Louis Brusset"
+    affil: [3]
+  - name: "Jordan Kam"
+    url: "https://scholar.google.com/citations?user=o4BMk98AAAAJ&hl=en"
+    affil: [4]
+  - name: "Emir Torun"
+    affil: [5]
+  - name: "Nathan McNaughton"
+    url: "https://funginstitute.berkeley.edu/people/nate-mcnaughton/"
+    affil: [6]
+  - name: "Alexandre Bayen"
+    url: "https://bayen.berkeley.edu/alex-bayen"
+    affil: [6]
+  - name: "Mahyar Ghazanfari"
+    url: "https://mahyar-gh79.github.io/"
+    affil: [1]
+  - name: "Peng Wei"
+    url: "https://web.seas.gwu.edu/pwei/"
+    affil: [1]
+
+affiliations:
+  - id: 1
+    name: "George Washington University"
+  - id: 2
+    name: "École Polytechnique"
+  - id: 3
+    name: "Mines Paris – PSL University"
+  - id: 4
+    name: "California Institute of Technology"
+  - id: 5
+    name: "Technische Universität Berlin"
+  - id: 6
+    name: "University of California, Berkeley"
+
+teaser:
+  - type: iframe
+    src: /demos/atc-traj/index.html
+    autoheight: true
+    height: 1100
+    alt: "Interactive demo: recorded flights on one day, synthetic ATC transmissions, and the predicted trajectories"
+    caption: "Interactive demo. Recorded flights from one day with synthetic ATC transmissions on their shared frequency. For each transmission, recipient identification picks the addressed aircraft, SBM sampling + CTP predicts the next 60 s of every aircraft, and the view follows the recipient so its prediction can be compared with the trajectory it flew. Predictions were computed in advance with the paper's models."
+
+abstract: >
+  Air traffic control (ATC) advisories often determine how an aircraft maneuvers, which further translates
+  to its trajectory changes shown in surveillance data. In this work, we study if the generative aircraft
+  trajectory prediction can be improved by conditioning on ATC communication by incorporating advisory
+  transcripts obtained through automatic speech recognition (ASR). However, the existing state-of-the-art
+  ASR models for ATC often introduce speech-to-text transcription errors, which can obscure both the
+  maneuver advisory and aircraft identity. We develop a probabilistic generative model that predicts an
+  aircraft's next 60 seconds of trajectory from its past 30 seconds of Automatic Dependent
+  Surveillance-Broadcast (ADS-B) tracking history and an imperfect ATC communication transcript from an ASR
+  model. Our framework integrates two components. First, a semantic belief model estimates a distribution
+  over structured instruction representations describing whether the ATC radio communication mentions the
+  corresponding aircraft, and what lateral, vertical, or speed maneuver advisory it provides to the
+  aircraft. Second, a trajectory prediction model trained with flow matching then generates future
+  trajectories conditioned on each sampled semantic representation. This integrated framework accounts for
+  uncertainties from interpreting the ATC transcript and variations in the aircraft's response. We train the
+  models using recorded ADS-B trajectories paired with synthetic ATC communication transcripts and simulated
+  transcription errors. We evaluate predictions using energy scores, which measure agreement between
+  predicted trajectory distributions and observed trajectories, where lower values indicate better
+  predictions. On the effectiveness of synthetic ATC transcription, the integrated trajectory prediction
+  model outperforms a variant of our proposed architecture that bypasses semantic representation, while
+  retaining semantic alternatives is most beneficial when the most probable transcript interpretation has
+  errors. Validating using real ATC radio communications matched with ADS-B data, we observe a reduced
+  horizontal energy score by 22% relative to an equivalent model that uses ADS-B data only. Our extensive
+  experimental results on both synthetic data and real data show the benefit of integrating ATC
+  transcription and its semantic uncertainty into generative trajectory prediction. However, these gains
+  apply to horizontal prediction and vary across instruction categories, while performance degrades in
+  vertical prediction. The uncertainty of the proposed prediction model still needs further calibration for
+  practical aviation operations.
+
+sections:
+  # ------------------------------------------------------------------ Motivation
+  - id: motivation
+    title: "Motivation"
+    blocks:
+      - type: text
+        text: |
+          Flight trajectory prediction is critical for air traffic controllers to assess how traffic will evolve
+          and perform conflict detection. ATC advisory transcripts are obtained through automatic speech
+          recognition (ASR). However, the existing state-of-the-art ASR models specialized for ATC often
+          introduce speech-to-text transcription errors, which can obscure both the maneuver advisory and the
+          aircraft identity (callsign). We refer to the uncertainty during ATC transcription process as
+          *semantic uncertainty*. For example, an ATC transcript that gives a descent advisory but misses its
+          target altitude value may be understood as one of several possible altitude targets. Even when the
+          transmission is accurately transcribed, the aircraft can still fly several possible future
+          trajectories. Response timing, aircraft performance, operating conditions, and subsequent ATC
+          instructions that are hidden at prediction time all contribute to this additional uncertainty. We
+          refer to this second type of uncertainty as *conditional motion uncertainty*.
+
+          There are two ways to condition on ATC transcription when performing generative trajectory
+          prediction: on an extracted instruction from an ambiguous ATC transcript, or directly on the
+          transcript. An explicit semantic representation offers a different modeling framework: a
+          distribution over the semantic understanding of ATC transcripts can be supervised and evaluated
+          separately from the conditional motion prediction. This framework also permits a controlled
+          comparison between selecting the most probable semantic meaning and retaining alternatives while
+          using the same trajectory model.
+      - type: heading
+        text: "Contributions"
+      - type: text
+        text: |
+          1. A multimodal generative aircraft trajectory prediction framework with flow matching conditioned on
+             ATC transcription;
+          2. A formulation that distinguishes ATC advisory semantic uncertainty from conditional aircraft motion
+             uncertainty;
+          3. A novel technique of composing the semantic belief of ATC instruction understanding and a flow
+             matching-based generative trajectory prediction via the sampling procedure;
+          4. A comprehensive evaluation and ablation studies of this framework on both synthetic and real-world
+             data of ADS-B tracking paired with ATC transcripts.
+
+  # ------------------------------------------------------------------ Problem
+  - id: problem
+    title: "Problem Statement and Formulation"
+    blocks:
+      - type: heading
+        text: "Aircraft Trajectory Prediction Setting"
+      - type: text
+        text: |
+          We consider a ground-based system that predicts the future trajectory of an aircraft from its recent
+          ADS-B tracking history coupled with the ASR transcript of a recent ATC voice radio transmission when
+          available. The ATC radio transmission paired with the aircraft surveillance history may contain a
+          motion instruction for the identified aircraft, address it for another purpose, or address another
+          aircraft tuned to the same radio frequency. Therefore, determining if an ATC advisory refers to the
+          corresponding aircraft is part of the prediction task.
+
+          Let $$t_0$$ denote the prediction origin. The surveillance input $$X$$ contains the aircraft's
+          preceding 30 s of ADS-B tracking history, resampled at 1 Hz, together with the current state, aircraft
+          descriptions, and known callsigns. The transcript input $$O$$ contains the transcript tokens
+          $$w_1, \ldots, w_L$$ and their available ASR confidence values $$\kappa_1, \ldots, \kappa_L \in [0,1]$$.
+          Let $$p_k \in \mathbb{R}^3$$ be the aircraft's position at $$t_0 + k\Delta t$$, relative to its
+          position at $$t_0$$, with $$\Delta t = 1$$ s, expressed in the aircraft local frame aligned with the
+          current ground track. The target is $$Y = (p_1, \ldots, p_{60}) \in \mathbb{R}^{60\times 3}$$, and we
+          want to estimate
+      - type: equation
+        latex: 'p(Y\mid O,X), \tag{1}'
+      - type: text
+        text: |
+          which describes the distribution of the aircraft's future positions given the available ATC
+          transcript, ASR confidence values, and surveillance data. The conditional trajectory prediction model
+          implements this position prediction through interval-average velocities. Writing
+          $$v_k = (p_k - p_{k-1})/\Delta t$$ gives the exact reconstruction
+      - type: equation
+        latex: 'p_k=\Delta t\sum_{j=1}^{k}v_j,\qquad k=1,\ldots,60. \tag{2}'
+      - type: heading
+        text: "Structured ATC Instruction Representation"
+      - type: text
+        text: |
+          We represent the information conveyed by the transcribed ATC radio transmission for the aircraft using
+          four categorical semantic fields. Let $$\mathcal A_{\mathrm{st}}$$ denote the set of transmission
+          statuses, and let $$\mathcal A_{\mathrm{lat}}$$, $$\mathcal A_{\mathrm{ver}}$$, and
+          $$\mathcal A_{\mathrm{spd}}$$ denote the sets of lateral, vertical, and speed instructions. The
+          structured instruction representation is
+      - type: equation
+        latex: 'Z=(z_{\mathrm{st}},z_{\mathrm{lat}},z_{\mathrm{ver}},z_{\mathrm{spd}}) \in\mathcal Z =\mathcal A_{\mathrm{st}}\times\mathcal A_{\mathrm{lat}} \times\mathcal A_{\mathrm{ver}}\times\mathcal A_{\mathrm{spd}}. \tag{3}'
+      - type: text
+        text: |
+          The transmission status distinguishes an own-aircraft motion instruction, an own-aircraft transmission
+          without a motion instruction, and an other-aircraft transmission. Each motion field vocabulary contains
+          two directions paired with every target value, plus two special values, None (denoted $$\varnothing$$)
+          and Maintain.
+      - type: table
+        label: "Table 1"
+        wide: true
+        caption: "The instruction space $$\\mathcal Z$$. Each motion field holds a direction with a target on the study's target grids, or one of the special values $$\\varnothing$$ (no represented instruction for this motion field) and maintain (keep the present value)."
+        headers: ["Semantic field", "Directions", "Targets or status values", "Example", "Values"]
+        rows:
+          - ["status $$z_{\\mathrm{st}}$$", "–", "own-aircraft motion instruction, own-aircraft transmission without a motion instruction, other-aircraft transmission", "contact Oakland Center", "3"]
+          - ["lateral $$z_{\\mathrm{lat}}$$", "left, right", "headings 5°, 10°, …, 360°", "turn left heading 270", "2 × 72 + 2 = 146"]
+          - ["vertical $$z_{\\mathrm{ver}}$$", "climb, descend", "1,000 to 52,000 ft, every 1,000 ft", "descend and maintain 5,000", "2 × 52 + 2 = 106"]
+          - ["speed $$z_{\\mathrm{spd}}$$", "increase, reduce", "60 to 600 kt, every 10 kt", "reduce speed to 210", "2 × 55 + 2 = 112"]
+        note: "Altitudes are pressure altitudes. Speed targets are compared with ground speed, which ADS-B reports, as an approximation to commanded airspeed."
+      - type: heading
+        text: "Semantic Belief and Conditional Trajectory Prediction"
+      - type: text
+        text: |
+          Let $$q(Z \mid O, X)$$ denote the semantic belief. We assume, within the represented transmission
+          class, that conditioning on $$X$$ and $$Z$$ captures the information from transcript input $$O$$
+          needed for motion prediction:
+      - type: equation
+        latex: 'p(Y\mid O,X,Z)=p(Y\mid X,Z). \tag{4}'
+      - type: text
+        text: |
+          Under this assumption, marginalizing the structured representation gives
+      - type: equation
+        latex: 'p(Y\mid O,X)=\sum_{Z\in\mathcal Z} \underbrace{q(Z\mid O,X)}_{\text{semantic belief}} \underbrace{p(Y\mid X,Z)}_{\text{conditional motion}}. \tag{5}'
+      - type: text
+        text: |
+          Each conditional trajectory distribution is weighted by the probability of its semantic
+          representation. The observed history enters both factors, where it helps assess possible instructions
+          and describes the state from which future motion develops. Equation (4) is a modeling assumption about
+          the information $$Z$$ retains; the finite representation limits the ATC communication content that
+          can pass explicitly to the trajectory model.
+
+  # ------------------------------------------------------------------ Method
+  - id: method
+    title: "Solution Methodology"
+    blocks:
+      - type: figure
+        width: 820
+        src: "/images/atc-traj/paper/fig1-method_overview_revised.png"
+        alt: "Framework overview: the semantic belief model samples K instruction representations, and the conditional trajectory flow model samples S trajectories under each."
+        label: "Fig. 1"
+        caption: "Overview of the proposed trajectory prediction framework. The semantic belief model uses the ATC transcript, ASR confidence values, and surveillance input to sample $$K$$ plausible instruction representations. For each representation, the trajectory predictor, via conditional flow matching, generates $$S$$ possible future trajectories conditioned on that representation and the aircraft's observed history. The resulting $$K \\times S$$ trajectories account for semantic uncertainty across instruction representations (orange) and conditional motion uncertainty within each representation (blue)."
+      - type: text
+        text: |
+          Our framework processes the inputs in two stages. First, the semantic belief model (SBM) reads the
+          ATC transcript produced by ASR, the ASR confidence values, and aircraft trajectory history as context
+          to estimate $$q_\phi(Z \mid O, X)$$. Second, the conditional trajectory predictor (CTP) uses the
+          aircraft tracking history and a structured instruction representation from the belief model output
+          to estimate $$p_\theta(Y \mid X, Z)$$. Their composition approximates Eq. (5):
+
+          $$\hat p(Y\mid O,X)=\sum_{Z\in\mathcal Z}q_\phi(Z\mid O,X)\,p_\theta(Y\mid X,Z). \tag{6}$$
+
+          The structured representation $$Z$$ provides a supervised interface between the models. Both models
+          can therefore be trained and evaluated separately.
+      - type: heading
+        text: "Semantic Belief Model (SBM)"
+      - type: figure
+        src: "/images/atc-traj/paper/fig2-sbm_arch_revised.png"
+        alt: "SBM architecture: text encoder over callsign and transcript tokens, history encoder over ADS-B patches, and four semantic-field queries decoded with masking."
+        label: "Fig. 2"
+        caption: "Architecture of the Semantic Belief Model (SBM). Teal tokens give the known callsign from surveillance input $$X$$, orange tokens give the ASR transcript $$O$$, and dark tokens mark sequence boundaries. Four semantic-field queries attend to the encoded text and history, exchange information through self-attention, and predict categorical probabilities. Training unmasks a random subset of semantic fields using their semantic-label values. Prediction samples semantic fields in the following order: transmission status, lateral, vertical, and speed."
+      - type: text
+        text: |
+          The text encoder receives the sequence [CS], the own-aircraft callsign obtained from ADS-B, [SEP], and
+          the ATC transcript. Learned source embeddings allow the model to selectively attend to the callsign
+          read from ADS-B and what the transcript indicates, and a linear projection of the word transcription
+          confidence is added to each transcript token. Two additional features make the agreement between the
+          transcript and the aircraft's own callsign explicit. The trajectory history encoder divides the 30 s
+          of ADS-B data into six consecutive 5 s patches, plus tokens for the current state and aircraft
+          descriptors.
+
+          Four learned queries correspond to the transmission-status, lateral, vertical, and speed semantic
+          fields. We define the joint distribution using the fixed order (st, lat, ver, spd):
+      - type: equation
+        latex: 'q_\phi(Z\mid O,X)=\prod_{i=1}^{4} q_\phi(z_i\mid z_{<i},O,X), \tag{7}'
+      - type: text
+        text: |
+          where $$z_i$$ denotes the semantic field at position $$i$$ in this order and $$z_{<i}$$ denotes its
+          predecessors. This factorization permits dependencies between the ATC radio transmission status and
+          motion content, and between instruction components.
+      - type: heading
+        text: "Conditional Trajectory Predictor (CTP)"
+      - type: text
+        text: |
+          Let $$v_{\mathrm{base}} = (g_0, 0, \dot h_0)$$ denote a constant-velocity baseline, where $$g_0$$ is the
+          current ground speed and $$\dot h_0$$ is the current vertical rate. We model the residual velocities
+          $$R_k = v_k - v_{\mathrm{base}}$$, so that $$R_k = 0$$ corresponds to maintaining the current velocity
+          and heading. For each time step $$k$$ and motion axis $$a$$, the residual is divided by its training-set
+          standard deviation $$s_{k,a}$$. We use principal component analysis (PCA) yielding principal-component
+          bases for each axis of the scaled training residuals:
+      - type: equation
+        latex: '\frac{R_{k,a}}{s_{k,a}}-\mu_{k,a} \approx\sum_{j=1}^{J_a}\sigma_{a,j}\tilde c_{a,j}\phi_{a,j}(k). \tag{8}'
+      - type: text
+        text: |
+          Here $$\mu_{k,a}$$ is the mean scaled residual, $$\phi_{a,j}$$ is a principal component, and
+          $$\sigma_{a,j}$$ is the training standard deviation of its coefficient. We retain $$J = (6, 4, 8)$$
+          components for the along-track, cross-track, and vertical axes, giving $$\tilde c \in \mathbb{R}^{18}$$.
+          These retained principal components explain 99.6%, 99.2%, and 99.0% of the scaled variance,
+          respectively. This representation reduces the prediction dimension from 180 velocity values to 18
+          coefficients.
+
+          An instruction encoder maps $$Z$$ into four tokens. The tokens of the three motion fields also receive
+          features that relate the ATC instruction target value to the aircraft's current state. The eight history
+          tokens and four instruction tokens form a conditioning memory $$M(X, Z)$$. We use conditional flow
+          matching to learn a distribution over the principal component coefficients. The flow decoder applies
+          four transformer blocks with self-attention among coefficient tokens, cross-attention to $$M(X, Z)$$,
+          and adaptive layer normalization on flow time $$s \in [0,1]$$.
+      - type: figure
+        src: "/images/atc-traj/paper/fig3-ctp_arch_revised.png"
+        alt: "CTP architecture: instruction and history encoders form a conditioning memory, a flow-matching decoder predicts the 18 coefficients, and Euler steps and trajectory reconstruction produce future trajectories."
+        label: "Fig. 3"
+        caption: "Architecture of the conditional trajectory predictor (CTP). One instruction representation $$Z^{(i)}$$ sampled from the SBM provides four instruction tokens (orange). Six history-patch tokens, one current-state token, and one aircraft-description token (blue) complete the conditioning memory $$M(X, Z^{(i)})$$. The flow decoder uses this memory and flow time $$s$$ to predict changes in the 18-dimensional coefficient vector. Twelve Euler steps transform Gaussian noise into a coefficient sample $$\\tilde c$$. Trajectory reconstruction uses the derived PCA bases, adds the current-velocity baseline, and integrates aircraft velocities to obtain future positions."
+      - type: heading
+        text: "Model Training"
+      - type: text
+        text: |
+          We train the SBM and CTP models separately. For each labeled data sample $$(O, X, Z^\star)$$, the SBM
+          training procedure selects the number of unmasked semantic fields $$r$$ uniformly from
+          $$\{0,1,2,3\}$$ and their index set $$\mathcal R$$ uniformly among subsets of that size. The objective
+          is
+      - type: equation
+        latex: '\mathcal L_{\mathrm{SBM}}(\phi)= \mathbb E\!\left[ \frac{4}{4-r}\sum_{s\notin\mathcal R} -\log q_\phi(z_s^\star\mid z_{\mathcal R}^\star,O,X) \right]. \tag{9}'
+      - type: text
+        text: |
+          The resulting objective equals in expectation the negative log-likelihood averaged over semantic-field
+          orders. At the end of training, a positive temperature $$T_a$$ for each semantic field is fitted to
+          validation data as calibration. For the CTP, let $$x_1 = \tilde c$$ be the encoded future trajectory
+          and sample $$x_0 \sim \mathcal N(0, I_{18})$$ independently. At flow time $$s$$, the interpolated
+          coefficient vector is $$x_s = (1-s)x_0 + s x_1$$. Training minimizes
+      - type: equation
+        latex: '\mathcal L_{\mathrm{CTP}}(\theta)= \mathbb E\!\left[\frac{1}{18} \left\Vert u_\theta(x_s,s;M(X,Z))-(x_1-x_0)\right\Vert_2^2\right]. \tag{10}'
+      - type: text
+        text: |
+          The expectation covers training pairs, Gaussian noise, and $$s = \mathrm{sigmoid}(\varepsilon)$$ with
+          $$\varepsilon \sim \mathcal N(0,1)$$. This logit-normal sampling emphasizes intermediate flow times.
+      - type: heading
+        text: "Prediction by Composition"
+      - type: text
+        text: |
+          At inference, the SBM encodes the inputs once and samples $$K$$ representations in the order of
+          Eq. (7). For each sampled representation, the CTP samples $$S$$ coefficient vectors by integrating
+      - type: equation
+        latex: '\frac{\mathrm dx(s)}{\mathrm ds}=u_\theta(x(s),s;M(X,Z)), \qquad x(0)\sim\mathcal N(0,I_{18}). \tag{11}'
+      - type: text
+        text: |
+          The default sampler uses 12 uniform Euler steps. We use $$K = 12$$ and $$S = 6$$, giving 72 trajectories
+          per prediction. Each trajectory has equal empirical weight, while the frequency of a representation among
+          the $$K$$ samples reflects its semantic probability.
+      - type: algorithm
+        label: "Algorithm 1"
+        title: "Generative Aircraft Trajectory Prediction with Flow Matching Conditioned on ATC Transcription"
+        require: "ATC transcript, ASR confidence values $$O$$, surveillance input $$X$$, sample counts $$K, S$$"
+        lines:
+          - text: "Load the pretrained SBM and CTP models"
+          - text: "**for** $$i=1,\\ldots,K$$ **do**"
+          - text: "Sample $$Z^{(i)}\\sim q_\\phi(\\cdot\\mid O,X)$$ in fixed semantic-field order"
+            indent: 1
+          - text: "Form $$M_i=M(X,Z^{(i)})$$ from history and instruction tokens"
+            indent: 1
+          - text: "**for** $$j=1,\\ldots,S$$ **do**"
+            indent: 1
+          - text: "Sample $$x_0^{(i,j)}\\sim\\mathcal N(0,I_{18})$$"
+            indent: 2
+          - text: "Integrate the learned conditional flow in Eq. (11) to obtain $$\\tilde c^{(i,j)}$$"
+            indent: 2
+          - text: "Decode $$R^{(i,j)}$$ using Eq. (8)"
+            indent: 2
+          - text: "Set $$v_k^{(i,j)}=v_{\\mathrm{base}}+R_k^{(i,j)}$$ for $$k=1,\\ldots,60$$"
+            indent: 2
+          - text: "Set $$p_k^{(i,j)}=\\Delta t\\sum_{\\ell=1}^{k}v_\\ell^{(i,j)}$$"
+            indent: 2
+          - text: "**end for**"
+            indent: 1
+          - text: "**end for**"
+          - text: "**return** $$\\{(Z^{(i)},Y^{(i,j)})\\}_{i=1,j=1}^{K,S}$$ with equal trajectory weights"
+
+  # ------------------------------------------------------------------ Data and setup
+  - id: setup
+    title: "Datasets and Experimental Setup"
+    blocks:
+      - type: text
+        text: |
+          We construct the trajectories used for training and synthetic evaluation from OpenSky Network ADS-B
+          reports covering the San Francisco Bay Area. Each data sample contains 30 s of history and 60 s of
+          future motion, resampled at 1 Hz. To associate synthetic instructions with maneuver segments, we set the
+          prediction origin to a hypothetical instruction time $$t_0 = t_{\mathrm{onset}} - \delta$$ before the
+          detected maneuver onset, where $$\delta$$ is sampled uniformly between 2 and 12 s. The resulting dataset
+          contains 441,454 trajectory segments, within which 383,041 are clear maneuver segments.
+
+          We first express the constructed motion labels as clean ATC transcripts and then apply a heuristic
+          corruption model to simulate recognition errors. The corruption profile combines measurements from
+          ATC-fine-tuned Whisper output on one hour of ATCO2 recordings with additional assumptions for sparsely
+          observed errors and transcript augmentation. The training data also include transcripts of
+          transmissions without a motion instruction for the aircraft, other-aircraft transmissions, and
+          callsign-contrast data samples that retain the predicted aircraft's maneuver content but replace its
+          callsign. The main synthetic evaluation data pairs each of 5,000 held-out trajectory segments with
+          transcripts from three categories, yielding 15,000 transcripts.
+
+          We further evaluate trajectory prediction using a privately shared dataset of recorded ATC speech
+          sourced from LiveATC.net and paired with ADS-B observations, covering two airports: Airport A within
+          the trajectory-training region and Airport B outside it. The transcripts were produced by two regional
+          ATC-fine-tuned Whisper large-v3 recognizers. We retain 9,010 data samples, of which 4,863 controller
+          transmissions form the primary evaluation subset. The SBM and trajectory predictors were neither
+          trained, fine-tuned, nor selected using this dataset.
+      - type: heading
+        text: "Trajectory Prediction Scores"
+      - type: text
+        text: |
+          The primary distributional metric is the energy score,
+      - type: equation
+        latex: '\operatorname{ES}=\mathbb{E}\Vert Y-y\Vert_2-\frac12\mathbb{E}\Vert Y-Y''\Vert_2, \tag{12}'
+      - type: text
+        text: |
+          where $$y$$ is the observed future trajectory and $$Y, Y'$$ are independent samples from the predictive
+          distribution. The first term measures the distance between predicted trajectories and the observed
+          trajectory; the second accounts for distances among predictions. Lower energy scores indicate better
+          distributional prediction. We also report average and final displacement errors (ADE, FDE) of the
+          ensemble-mean trajectory, and marginal coverage of nominal 90% intervals.
+
+  # ------------------------------------------------------------------ Results
+  - id: results
+    title: "Results"
+    blocks:
+      - type: heading
+        text: "ATC Instruction Content and Trajectory Prediction"
+      - type: text
+        text: |
+          Conditioning on the ATC transcript is most efficient when the transmission contains a maneuver
+          instruction for the aircraft being predicted. On these transmissions, SBM sampling + CTP flow model
+          lowers the horizontal energy score from 3,202 m for ADS-B-only prediction to 1,682 m. Conditioning the
+          same CTP flow model on $$Z^\star$$ gives an energy score of 1,556 m, approximately half that of
+          ADS-B-only prediction. SBM sampling + CTP retains 92% of this improvement while receiving only the
+          imperfect transcript and surveillance input. Given the same semantic label, the CTP's mean predicted
+          trajectory achieves an ADE of 215 m, compared with 399 m for a hand-designed predictor that applies a
+          fixed response delay and prescribed maneuver rates.
+      - type: table
+        label: "Table 3"
+        wide: true
+        caption: "Prediction accuracy on the synthetic test set (5,000 trajectory segments, 15,000 transmissions). Horizontal energy score over the 60 s horizon by transmission category, and, for own-aircraft maneuver instructions, ADE, FDE, and marginal coverage at the nominal 90% level (Cov.<sub>90</sub>). Lower is better for all columns except Cov.<sub>90</sub>, for which values closer to 0.90 are better."
+        groups:
+          - text: ""
+          - text: "Energy score (m) ↓"
+            span: 5
+          - text: "Own maneuver"
+            span: 3
+        headers: ["Model", "Own maneuver", "Own maintain", "Own no motion", "Other aircraft", "All", "ADE (m) ↓", "FDE (m) ↓", "Cov.<sub>90</sub>"]
+        rows:
+          - ["SBM sampling + CTP (ours)", "1,682 <small>±5</small>", "1,497", "3,152", "3,296", "**2,701**", "238", "604", "0.86"]
+          - ["SBM most probable + CTP", "1,727 <small>±2</small>", "1,496", "3,151", "3,353", "2,732", "**236**", "**600**", "0.84"]
+          - ["SBM sampling + mixture-density CTP", "**1,672** <small>±2</small>", "1,488", "3,254", "3,388", "2,762", "240", "613", "**0.90**"]
+          - ["Transcript-conditioned flow (no SBM)", "2,187", "**1,478**", "2,995", "3,173", "2,751", "303", "814", "0.85"]
+          - ["ADS-B only", "3,202", "1,733", "**2,988**", "**2,988**", "2,988", "435", "1,166", "0.85"]
+          - ["*Predictions conditioned on the semantic label*"]
+          - ["Semantic label + CTP", "1,556 <small>±2</small>", "1,496", "3,151", "3,149", "2,615", "215", "545", "0.85"]
+          - ["Semantic label + kinematic rule", "–", "–", "–", "–", "–", "399", "940", "–"]
+        note: "Mean over three training runs of the SBM, the CTP, and the mixture-density CTP, and standard deviation across runs for own-aircraft maneuver instructions. The history-only model and the transcript-conditioned model are trained once."
+      - type: figure
+        src: "/images/atc-traj/paper/fig4-main_ladder.png"
+        alt: "Horizontal energy scores by model for maneuver instructions, own-aircraft transmissions without a motion instruction, and transmissions for another aircraft."
+        width: 860
+        label: "Fig. 4"
+        caption: "The benefit of transcript conditioning depends on whether a transmission contains a maneuver instruction for the predicted aircraft. Horizontal energy scores on the synthetic test set are shown for (a) maneuver instructions for that aircraft, (b) transmissions addressing the aircraft without a motion instruction, and (c) transmissions labeled as addressing another aircraft. Lower scores are better."
+      - type: text
+        text: |
+          When a transmission carries no motion instruction for the target aircraft, conditioning on its
+          interpretation does not automatically improve prediction. ADS-B-only prediction performs best on
+          transmissions labeled as addressing another aircraft. For a system listening to a shared ATC frequency,
+          these results highlight the importance of deciding whether a transmission provides relevant motion
+          information before using it to condition prediction.
+      - type: heading
+        text: "Propagation of Semantic Uncertainty"
+      - type: text
+        text: |
+          Retaining alternative instruction representations improves the predictive distribution primarily when
+          the SBM's most probable interpretation $$\hat Z$$ is incorrect. For the 16% of transmissions with
+          $$\hat Z \neq Z^\star$$, composition lowers the energy score from 2,520 m to 2,116 m. This reduction of
+          16% closes 38% of the gap to the label-conditioned prediction (1,471 m). When $$\hat Z = Z^\star$$, the
+          score instead rises from 1,570 m to 1,590 m, an increase of 1.3%.
+      - type: table
+        label: "Table 4"
+        wide: true
+        caption: "Effect of composition by SBM confidence. Own-aircraft maneuver instructions grouped by the SBM probability $$q(\\hat Z)$$ of its most probable joint instruction representation $$\\hat Z$$, and by whether $$\\hat Z$$ equals the semantic label $$Z^\\star$$. Δ gives the percentage change from the most-probable-instruction prediction to the composed prediction. First training run."
+        headers: ["$$q(\\hat Z)$$", "$$n$$", "$$\\hat Z = Z^\\star$$", "SBM most probable + CTP", "SBM sampling + CTP", "Δ (%)", "Label-conditioned"]
+        rows:
+          - ["&lt; 0.5", "516", "32.8%", "2,144", "**1,886**", "−12.1", "1,614"]
+          - ["0.5–0.8", "729", "71.7%", "2,217", "**2,133**", "−3.8", "1,881"]
+          - ["0.8–0.95", "1,297", "90.7%", "1,702", "**1,696**", "−0.4", "1,601"]
+          - ["0.95–0.99", "812", "97.5%", "1,564", "**1,558**", "−0.4", "1,469"]
+          - ["≥ 0.99", "918", "99.6%", "**1,271**", "1,272", "0.0", "1,268"]
+          - ["$$\\hat Z = Z^\\star$$", "3,575", "100%", "**1,570**", "1,590", "+1.3", "1,570"]
+          - ["$$\\hat Z \\neq Z^\\star$$", "697", "0%", "2,520", "**2,116**", "−16.0", "1,471"]
+      - type: figure
+        src: "/images/atc-traj/paper/fig5-confidence_revised.png"
+        alt: "Energy scores of the three prediction methods across SBM confidence groups, and the share of correctly interpreted transmissions per group."
+        width: 860
+        label: "Fig. 5"
+        caption: "Effect of SBM confidence on instruction interpretation and trajectory prediction for own-aircraft maneuver instructions. (a) Energy scores for the three prediction methods. The five connected groups organize transmissions by SBM confidence. The separate shaded group contains all 697 transmissions for which $$\\hat Z$$ differs from the semantic label $$Z^\\star$$. (b) Percentage of transmissions in each confidence group for which the SBM's most probable interpretation is correct."
+      - type: figure
+        src: "/images/atc-traj/paper/fig6-cases_revised.png"
+        alt: "Four test transmissions with sampled trajectories in plan view and altitude, colored by agreement with the semantic label."
+        width: 900
+        label: "Fig. 6"
+        caption: "Four test transmissions, selected to illustrate distinct outcomes of composition. Each column shows the received transcript, counts out of $$K = 12$$ sampled instruction representations, horizontal motion in the track-aligned frame (top), and altitude change (bottom). Teal: future trajectories sampled under structured representations whose status and lateral instruction agree with the semantic label. Burgundy: future trajectories under representations whose status or lateral instruction differs from the semantic label. Black: flown trajectory. (a) A misheard callsign and a lost turn direction. (b) A self-correction in the transcript. (c) An own-aircraft motion instruction whose callsign was lost. (d) An instruction for another aircraft whose callsign was lost."
+      - type: text
+        text: |
+          In case (a), the recognizer turned "three four" of the callsign into "three five" and dropped the words
+          "turn left." The most probable instruction assigns the transmission to another aircraft, with a
+          probability of 0.31. Nine of the 12 sampled structured representations nevertheless keep the left turn
+          to heading 055 and the climb to 6,000 ft. The composed model reaches an energy score of 2,182 m, against
+          10,583 m for the most probable instruction and 2,332 m for the semantic label.
+      - type: heading
+        text: "ATC Transmission Recipient Identification"
+      - type: text
+        text: |
+          The trained SBM uses callsign information more strongly than trajectory history when deciding whether a
+          transmission addresses the target aircraft. Before adding callsign-contrast transmissions into the
+          dataset, the SBM still assigns 69% of the replaced-callsign transmissions to the target aircraft; adding
+          examples that pair an own-aircraft instruction with another aircraft's callsign reduces this share to
+          14%.
+      - type: table
+        label: "Table 5"
+        caption: "The trained SBM responds more strongly to a changed callsign than to a changed history. Each probe starts from 600 own-aircraft test transmissions containing a callsign and replaces only the indicated input. Values are means and standard deviations across three training runs."
+        headers: ["Input modification", "Transmissions assigned to target aircraft (%)"]
+        rows:
+          - ["Unchanged transmission and history", "99.7 ± 0.2"]
+          - ["Replace callsign with another aircraft's", "14.9 ± 0.6"]
+          - ["Replace history with another aircraft's", "84.9 ± 1.2"]
+      - type: heading
+        text: "Accuracy and Coverage of the Trajectory Predictor"
+      - type: text
+        text: |
+          A lower energy score does not by itself establish that the predicted uncertainty has the intended
+          coverage. The default CTP flow model and the mixture-density CTP achieve similar maneuver energy
+          scores, 1,682 m and 1,672 m, but the mixture's intervals have coverage closer to the nominal level. The
+          nominal 90% intervals cover approximately 86% of position coordinates under the default flow model and
+          90% under the mixture model.
+
+          The sampler accounts for a substantial part of the flow model's coverage shortfall. Holding the learned
+          vector field fixed, replacing 12 Euler steps with 32 Heun steps increases maneuver coverage from about
+          85.9% to 89.7% on the full synthetic test set, with lower energy scores in every run.
+      - type: figure
+        width: 760
+        src: "/images/atc-traj/paper/fig7-tradeoff.png"
+        alt: "Energy score against observed coverage of nominal 90% intervals for the flow CTP with Euler and Heun samplers and for the mixture-density CTP."
+        label: "Fig. 7"
+        caption: "Prediction quality depends on both the conditional model and its sampler. Blue circles show the default flow CTP with 12 Euler steps, hollow blue diamonds the same trained flow with 32 Heun steps, and green squares the mixture-density CTP. Panels show (a) own-aircraft maneuver instructions and (b) all transmissions on the full synthetic test set."
+      - type: heading
+        text: "Sensitivity to Model and Training Choices"
+      - type: text
+        text: |
+          Aircraft history contributes more to prediction accuracy than the choice among the tested ways of
+          modeling semantic dependencies. Removing history from the SBM raises the maneuver energy score by 8.2%,
+          whereas changing the semantic factorization alters scores by less than 1% in this experiment.
+
+          The compact PCA representation gives a better overall energy score, while predicting velocities directly
+          brings marginal coverage closer to its nominal level. Predicting 180 velocity components instead of 18
+          principal component coefficients raises the coverage from 86% to 88%, but raises the energy score by
+          1.0% on own-aircraft maneuver instructions and by 5.1% over all transmissions.
+      - type: figure
+        width: 760
+        src: "/images/atc-traj/paper/fig8-ablation.png"
+        alt: "Change in energy score and observed coverage for SBM and trajectory representation variants."
+        label: "Fig. 8"
+        caption: "Sensitivity of SBM sampling + CTP to model and training choices. (a) Change in horizontal energy score; negative values indicate improvement. (b) Observed marginal coverage for own-aircraft maneuver instructions. The solid line marks the nominal 90% level and the dashed line the group default of 86%."
+      - type: heading
+        text: "Prediction from Recorded Real-World ATC Transcripts"
+      - type: text
+        text: |
+          Conditioning on recorded ATC transcripts improves horizontal trajectory prediction, with the largest
+          benefit on transmissions containing heading, altitude, or speed instructions. On the 4,863 controller
+          test transmissions, the SBM sampling + CTP flow model reaches a horizontal energy score of 3,452 m,
+          compared with 4,400 m for ADS-B-only prediction, a reduction of 22%, increasing to 34% for these
+          maneuver instructions. On the 1,352 controller transmissions excluded from recognizer training, the
+          composed predictor improves on ADS-B-only prediction by 23%.
+      - type: table
+        label: "Table 7"
+        wide: true
+        caption: "Prediction on the real ATC dataset. Horizontal energy score (ES, m) over 60 s; lower is better. The last column gives vertical ES (ft), with the ADS-B-only score in parentheses. Means and standard deviations are over three training runs; the ADS-B-only model is held fixed."
+        headers: ["Transmissions", "ADS-B only", "SBM most probable + CTP", "SBM sampling + CTP", "Vertical ES, SBM sampling + CTP"]
+        rows:
+          - ["All transmissions, $$n$$ = 9,010", "4,189", "3,665 <small>±43</small>", "**3,463** <small>±84</small>", "1,003 <small>±16</small> (**960**)"]
+          - ["Controller, $$n$$ = 4,863", "4,400", "3,649 <small>±15</small>", "**3,452** <small>±46</small>", "1,050 <small>±15</small> (**1,006**)"]
+          - ["&emsp;heading, altitude or speed, 1,851", "5,064", "3,582 <small>±37</small>", "**3,360** <small>±26</small>", "**1,001** <small>±4</small> (1,106)"]
+          - ["&emsp;handoff, 1,180", "3,953", "3,850 <small>±58</small>", "**3,738** <small>±66</small>", "1,203 <small>±21</small> (**1,109**)"]
+          - ["&emsp;runway or ground, 351", "2,342", "1,948 <small>±73</small>", "**1,726** <small>±52</small>", "593 <small>±79</small> (**487**)"]
+          - ["&emsp;other, 1,481", "4,415", "3,975 <small>±92</small>", "**3,747** <small>±112</small>", "1,099 <small>±19</small> (**922**)"]
+          - ["&emsp;Airport A, 2,353", "3,667", "3,426 <small>±40</small>", "**3,228** <small>±42</small>", "1,023 <small>±11</small> (**930**)"]
+          - ["&emsp;Airport B, 2,510", "5,088", "3,858 <small>±65</small>", "**3,661** <small>±85</small>", "**1,076** <small>±25</small> (1,078)"]
+          - ["Pilot, $$n$$ = 2,512", "4,039", "3,785 <small>±45</small>", "**3,529** <small>±99</small>", "943 <small>±19</small> (**903**)"]
+      - type: figure
+        src: "/images/atc-traj/paper/fig9-july_gains.png"
+        alt: "Percentage reduction in horizontal energy score by instruction category and airport, against ADS-B-only and SBM most probable + CTP."
+        width: 860
+        label: "Fig. 9"
+        caption: "Improvement in horizontal energy score with SBM sampling + CTP on recorded ATC transmissions. The first row shows the result for all 4,863 evaluated transmissions classified as controller speech. The next four rows group the same transmissions by instruction type inferred from their transcripts, and the last two rows compare them by airport. Airport A is within the ADS-B trajectory-training region; Airport B is outside it. Panels compare SBM sampling + CTP with (a) ADS-B-only prediction and (b) SBM most probable + CTP."
+      - type: figure
+        src: "/images/atc-traj/paper/fig10-cases_july.png"
+        alt: "Four recorded transmissions with sampled trajectories in plan view and altitude."
+        width: 900
+        label: "Fig. 10"
+        caption: "Four recorded transmissions illustrating benefits and limitations of transcript-conditioned prediction. Each column shows the transcript with callsigns masked, counts out of 12 sampled instruction representations, horizontal motion (top), and altitude change (bottom). Teal trajectories condition on representations assigning a motion instruction to that aircraft; burgundy trajectories condition on representations assigning no motion instruction to it. Colors do not indicate whether an interpretation is correct."
+      - type: text
+        text: |
+          The individual cases in Fig. 10 show that useful motion information and misleading interpretations can
+          both enter through the transcript. In case (b), the transcript appears to combine a pilot readback with
+          a controller instruction; SBM sampling + CTP scores 530 m, compared with 3,223 m for SBM most probable +
+          CTP and 3,595 m for ADS-B-only prediction. Case (d) illustrates a limitation that sampling cannot
+          resolve: the phrase "visual two eight left" appears to refer to runway 28L, yet 11 of the 12 sampled
+          representations specify a left turn to heading 280.
+
+          Across controller transmissions, the vertical energy score is slightly higher, 1,050 ft against
+          1,006 ft, although it improves on heading, altitude, and speed instructions, from 1,106 ft to 1,001 ft.
+          Estimated marginal coverage at the nominal 90% level is 0.81 for the composed predictor and 0.74 for the
+          ADS-B-only predictor, so the improved horizontal energy score does not establish calibrated prediction
+          on recorded speech.
+
+  # ------------------------------------------------------------------ Limitations
+  - id: limitations
+    title: "Limitations"
+    blocks:
+      - type: text
+        text: |
+          Synthetic semantic labels are derived from recorded motion, so their association with future
+          trajectories does not identify the causal effect of an issued instruction. The heuristic corruption
+          model and simulated word-confidence inputs do not reproduce every source of uncertainty in operational
+          speech. The evaluation on real ATC data uses callsign-matched transmissions with sufficient surveillance
+          coverage and no independent semantic labels, so its scores do not separate interpretation errors from
+          motion-prediction errors. Each transmission is interpreted without preceding clearances or readbacks,
+          and evaluation outside the trajectory-training region covers only one additional airport.
+
+          The next requirement is to record ATC transmissions with semantic labels assigned independently of the
+          future trajectories. Future work could examine how uncertainty in ATC transcript interpretation affects
+          separation decisions, complementing studies of separation assurance under navigation uncertainty.
+
+related:
+  title: "Related Work"
+  items:
+    - url: "/publication/2026-cdc-robust-marl"
+      title: "Robust Multi-Agent Reinforcement Learning for Small UAS Separation Assurance under GPS Degradation and Spoofing"
+      venue: "IEEE CDC 2026"
+    - url: "/publication/2026-dasc-runtime-safety-filtering"
+      title: "Runtime Safety Filtering for Learned Small UAS Separation Policies under GNSS Degradation"
+      venue: "DASC 2026"

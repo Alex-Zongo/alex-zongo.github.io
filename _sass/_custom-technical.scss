@@ -491,6 +491,10 @@ $pub-status: (
   }
 }
 
+/* topic and authorship filters stack as one bar */
+.pub-filter--topic { border-bottom: 0; padding-bottom: 0.45em; margin-bottom: 0; }
+.pub-filter--author { padding-top: 0.2em; }
+
 .pub-filter__count {
   font-family: $mono-accent;
   font-size: 0.74rem;

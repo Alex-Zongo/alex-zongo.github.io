@@ -1,6 +1,6 @@
 ---
-layout: research-project
-project: icgnc
+layout: research-paper
+paper: icgnc
 presentation: /talks/2024-08-09-icgnc
 thumb_figure: "ftc-attitude"
 codeurl: "https://github.com/Alex-Zongo/rl_for_ftc"

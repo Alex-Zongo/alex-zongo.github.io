@@ -16,7 +16,8 @@
 {% assign clean_excerpt = post.excerpt | split: '<br' | first | strip_html | strip %}
 {% assign clean_venue = post.venue | strip | replace_first: 'the ', '' | replace_first: 'The ', '' %}
 
-<article class="pub pub--{{ st }}" data-status="{{ st }}" data-topics="{{ topicslug | strip }}">
+{% assign lead = post.authors | strip | slice: 0, 7 %}{% assign is_first = false %}{% if lead == '**Alex ' or lead == '**Zongo' %}{% assign is_first = true %}{% endif %}
+<article class="pub pub--{{ st }}" data-status="{{ st }}" data-topics="{{ topicslug | strip }}" data-first="{{ is_first }}">
   <div class="pub__rail" aria-hidden="true"></div>
   <div class="pub__body">
     <div class="pub__head">

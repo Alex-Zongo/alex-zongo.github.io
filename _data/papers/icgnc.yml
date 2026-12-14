@@ -1,0 +1,283 @@
+# Paper project page for "Towards Intelligent Fault-Tolerant Attitude Control of Fixed-Wing Aircraft"
+# (layout: research-paper). Text, equations and figures follow the preprint in files/icgnc2024_paper_draft3.pdf.
+# Inline math: $$...$$. Equation, figure, and table numbers follow the paper.
+
+venue: "International Conference on Guidance, Navigation and Control (ICGNC) 2024 · Changsha, China"
+
+authors:
+  - name: "Alex Zongo"
+    url: "/"
+    affil: [1]
+  - name: "Qing Li"
+    affil: [1]
+
+affiliations:
+  - id: 1
+    name: "Department of Automation, Tsinghua University"
+
+teaser:
+  - type: anim
+    src: ftc-attitude
+    width: 820
+    caption: "Schematic. The controller tracks a roll reference; after an actuator fault the response deviates briefly and recovers. Illustrative trajectory, not a recorded result."
+
+abstract: >
+  This paper presents and evaluates an approach to flight control systems using deep reinforcement learning
+  to enhance fault-tolerance in fixed-wing aircraft. The study explores the Cross-Entropy Methods (CEM) and
+  Proximal Policy Optimization (PPO) algorithms to develop a self-learning attitude controller capable of
+  robust operations and adapting to unexpected failures while maintaining smooth actuator control. The
+  algorithms demonstrate each unique traits in terms of trade-off between trajectory tracking and control
+  smoothness. A stability analysis shows stable Neural-Network based control. Overall, the trained agents
+  exceed the state-of-the-art on normal flight and on more than six fault benchmark scenarios.
+
+sections:
+  # ------------------------------------------------------------------ Introduction
+  - id: introduction
+    title: "Introduction"
+    blocks:
+      - type: text
+        text: |
+          Despite the aviation industry's strong safety record, leveraging AI advances can enhance flight
+          controllers capabilities and further reduce risks. Faults manifest in aircraft systems as sensor
+          errors, unexpected phenomena, system or structural failures. Mitigating these requires passive or
+          active control strategies, often implemented via gain schedulers or hardware redundancy. They depend
+          on prior fault knowledge, hence limiting generalization to only known fault types.
+
+          Reinforcement Learning (RL), particularly Approximate Dynamic Programming, has shown promises in
+          advanced flight control, for instance, in F-16 jets. Deep Reinforcement Learning (DRL) algorithms
+          like Twin Delayed Deep Deterministic (TD3) and Soft Actor Critic (SAC) demonstrated remarkable
+          fault-tolerance without needing prior model dynamics knowledge. However, on top of RL's limitations,
+          noisy action command makes hardware implementation difficult. Recent focus towards combining RL with
+          Evolutionary Strategies is leading to innovative promising optimization algorithms for fault-tolerant
+          control, despite computational and efficiency challenges.
+
+          This study builds on the literature, proposing and evaluating frameworks and algorithms for enhanced
+          fault tolerance and robustness, validated on a high-fidelity Cessna Citation 500 simulation from
+          PH-LAB.
+
+  # ------------------------------------------------------------------ Problem
+  - id: problem
+    title: "Reinforcement Learning Problem"
+    blocks:
+      - type: text
+        text: |
+          In traditional reinforcement learning with a Markov Decision Process setup, at each time-step and
+          state of a system, an agent applies an action $$a_t \in \mathbb{R}^m$$ to it which returns the next
+          state and a reward. The agent's objective is to optimize a policy mapping states to actions, thereby
+          maximizing cumulative rewards. This study focuses on optimizing an aircraft's attitude control, aiming
+          to minimize tracking errors and ensure action smoothness.
+      - type: statement
+        kind: "Definition 1"
+        text: |
+          Given a state vector $$s(t)$$, a control input $$u(t)$$ and a reference input vector $$r(t)$$, the
+          optimization problem is defined by
+
+          $$u^* = \arg\min_{u} \int_{t_0}^{t_f} L_s(s, u, r) + L_u(u)\, dt \quad \text{s.t.} \quad \lvert u\rvert \le u_{\max} \ \text{ and } \ \lvert \Delta u\rvert \le \frac{u_{\max}}{\Delta t}, \tag{1}$$
+
+          where $$L_s$$ minimizes the deviation from the reference trajectory and $$L_u$$ optimizes for smooth
+          changes between subsequent control inputs.
+
+  # ------------------------------------------------------------------ Algorithms
+  - id: method
+    title: "Cross-Entropy Method and Proximal Policy Optimization"
+    blocks:
+      - type: text
+        text: |
+          CEM is an Estimation of Distribution Algorithm that represents a population of policies as a
+          distribution using a co-variance matrix. Coupled with TD3, it forms a Deep Neuro-Evolutionary
+          algorithm known as CEM-RL, benefiting from TD3's gradient-based policy improvement and CEM's
+          efficiency to refine policy parameters effectively, as shown in Fig. 1a.
+
+          PPO, known for its successful application in robotics, optimizes a clipped surrogate objective
+          function alongside a value function, balancing the reward maximization while mitigating large policy
+          updates. The total loss combines the policy's expected advantage and the value function's accuracy,
+          as outlined in Eqs. 2–3 and Fig. 1b.
+      - type: equation
+        latex: |-
+          \begin{align}
+          L^{CLIP}(\theta) &= \mathbb{E}_t\Big[\min\Big(\frac{\pi_\theta(a_t \mid s_t)}{\pi_{old}(a_t \mid s_t)}\widetilde{A}_t,\; \mathrm{clip}\Big(\frac{\pi_\theta(a_t \mid s_t)}{\pi_{old}(a_t \mid s_t)}, 1-\epsilon, 1+\epsilon\Big)\widetilde{A}_t\Big)\Big] \tag{2} \\
+          L^{VF}(\phi) &= \mathbb{E}_t\big[(V_\phi(s_t) - V(s_t))^2\big] \tag{3}
+          \end{align}
+      - type: figure
+        src: "/images/icgnc/fig1-architectures.png"
+        alt: "Two block diagrams: (a) CEM-TD3, with a CEM population update, a memory buffer, a TD3 actor and twin critics; (b) PPO, with a trajectory memory and actor-critic models trained on the clipped and value losses."
+        width: 900
+        label: "Fig. 1"
+        caption: "CEM-TD3 Architecture (a). PPO Learning Architecture (b)."
+
+  # ------------------------------------------------------------------ Aircraft model
+  - id: model
+    title: "Aircraft Model and Interface"
+    blocks:
+      - type: text
+        text: |
+          The aircraft model is a high-fidelity 6-Degrees of Freedom non-linear dynamics borrowed from PH-LAB
+          by TU Delft. The model is trimmed for specific flight conditions summarized in Table 1. The complete
+          state of the aircraft, denoted by $$x \in \mathbb{R}^{12}$$, is defined in Eq. 4.
+      - type: equation
+        latex: 'x = [p, q, r, V_{tas}, \alpha, \beta, \theta, \phi, \psi, H, X_e, Y_e]^T \tag{4}'
+      - type: text
+        text: |
+          where $$X_e, Y_e$$ represent the longitudinal and lateral displacements relative to the trim point.
+      - type: table
+        label: "Table 1"
+        caption: "Evaluation Cases and Trim Conditions"
+        headers: ["Name", "Description"]
+        rows:
+          - ["Nominal", "Trim condition: H=2,000 m and $$V_{tas} = 90$$ m/s"]
+          - ["Iced Wings", "$$\\alpha_{max}$$ is reduced by 30% and the $$C_D$$ increased with 0.6"]
+          - ["Aft Shifted CG", "The center of gravity is shifted aft by 0.25 m"]
+          - ["Saturated Aileron", "Aileron deflection clipped at ±1°"]
+          - ["Saturated Elevator", "Elevator deflection clipped at ±2.5°"]
+          - ["Partial Loss of Elevator", "Elevator effectiveness coefficient multiplied by 0.3 gain"]
+          - ["Jammed Rudder", "Rudder stuck at 15°"]
+          - ["High Dynamic Pressure", "Trim conditions: H=2,000 m and $$V_{tas} = 150$$ m/s"]
+          - ["Low Dynamic Pressure", "Trim conditions: H=10,000 m, $$V_{tas} = 90$$ m/s"]
+          - ["Wind and Sensor Noise", "Models identified from flight tests and isolated from MIL-F-8785C"]
+      - type: text
+        text: |
+          The controller commands the aircraft's primary control surfaces, i.e., the elevator, ailerons and
+          rudder, confined within physical limitations and mapped by Eqs. 6–7. An inner auto-throttle handles
+          thrust, while trim tab and flap deflections are held at zero. In Eq. 5 the observed states are
+          derived from the complete state at 100 Hz and augmented with the tracking error.
+      - type: equation
+        latex: |-
+          \begin{align}
+          s &:= [\Delta\theta, \Delta\phi, 0 - \beta, p, q, r] \tag{5} \\
+          a_t &:= [\delta_e, \delta_a, \delta_r]^T \in [-1, 1]^3 \tag{6} \\
+          u &:= u_{min} + (a_t + 1)\,\frac{u_{max} - u_{min}}{2} \tag{7}
+          \end{align}
+      - type: text
+        text: |
+          The environment returns a reward signal that minimizes the tracking error and prevents abrupt changes
+          to the control inputs by means of keeping the body rates low and also using a smoothness metric
+          $$S_m$$. See Fig. 2c.
+      - type: statement
+        kind: "Definition 2"
+        text: |
+          Given $$\dot{x} := [p, q, r]^T$$, $$\delta X = [\theta_r - \theta, \phi_r - \phi, 0 - \beta]$$,
+          $$c_r = \frac{6}{\pi}[1, 1, 4]$$, a scaling factor, and $$w_{1,2,3} \mid \sum w_i = 1$$ weight
+          coefficients, the reward function is defined by
+
+          $$R = -\frac{w_1}{3}\lVert\dot{x}\rVert_1 - \frac{w_2}{3}\lVert \mathrm{clip}(c_r \cdot \delta X, -1, 1)\rVert_1 - \frac{2 w_3}{\Delta T}(T_{max} - T) + S_m \tag{8}$$
+
+  # ------------------------------------------------------------------ Experiment setup
+  - id: setup
+    title: "Experiment Setup"
+    blocks:
+      - type: text
+        text: |
+          Both algorithms are trained offline on the normal plant dynamics for 2000 steps per episode. PPO is
+          trained for more than $$10^6$$ time steps requiring 2 hours, while CEM-TD3 for 100 generations
+          requiring almost 8 h with population of up to 50. All the computations are done on a 12 Intel(R)
+          i7-5930K 3.5 GHz CPU cores with NVIDIA GeForce GTX TITAN X graphics computer.
+
+          An online evaluation framework is designed for CEM-TD3, while both a Neural Network (NN) based Fault
+          Detection and Identification unit and a NN-based filter are developed for the PPO controller. Note
+          that prior to training, a hyper-parameters sweeping was conducted to extract appropriate values for
+          the algorithms. Figures 2a and 2b describe, on a higher level, the process of evaluation and
+          adaptation for the designed control system.
+      - type: figure
+        src: "/images/icgnc/fig2-adaptation-interface.png"
+        alt: "Three diagrams: (a) the PPO flight controller with FDI unit and filter; (b) CEM-TD3 policy switching from a database of trained policies via model identification; (c) the control interface with the reward and smoothness evaluation."
+        width: 880
+        label: "Fig. 2"
+        caption: "(a) PPO (b) CEM-TD3's agents High-Level Adaptation Mechanisms. (c) Control Interface."
+
+  # ------------------------------------------------------------------ Results
+  - id: results
+    title: "Results and Discussion"
+    blocks:
+      - type: heading
+        text: "Learning Curves"
+      - type: text
+        text: |
+          Figure 3 illustrates the average performance score of the generated population with respect to the
+          number of generations for CEM-TD3 and the episodic reward over the time steps for PPO. Indeed each new
+          generation (CEM-TD3) outperforms its predecessor. The returns are averaged and smoothed across three
+          different seeds and converge towards values comparable to the results reported in related studies.
+          Also, the smoothness of the actions improves during the training.
+      - type: figure
+        src: "/images/icgnc/fig3-learning-curves.png"
+        alt: "Left: CEM-TD3 population average fitness over 100 generations for three population settings. Right: PPO episodic return over about two million steps."
+        width: 860
+        label: "Fig. 3"
+        caption: "(a) CEM-TD3's Population Average Performance Score. (b) PPO's Episodic reward."
+      - type: heading
+        text: "Fault-Tolerance and Stability"
+      - type: text
+        text: |
+          About nine (9) fault and disturbance cases outlined in Table 1 are used to assess the agent's
+          tolerance and adaptation. Figure 4 presents comparative results of the proposed algorithm alongside
+          related works, considering a similar reference trajectory. Specifically, CEM-TD3 shows
+          state-of-the-art action smoothness in all cases as depicted in Fig. 5, exceeding the benchmark
+          results. PPO dominates in terms of tracking error. However, the jammed rudder environment remains
+          notably challenging.
+      - type: figure
+        src: "/images/icgnc/fig4-nmae.png"
+        alt: "Bar chart of nMAE in percent for TD3, SERL(50), three CEM-TD3 settings and PPO on each evaluation case, with the jammed rudder case on a separate scale."
+        width: 900
+        label: "Fig. 4"
+        caption: "Comparison of nMAE between CEM-TD3(20,10), CEM-TD3(50,25), CEM-TD3(50,10), PPO with the literature TD3 and SERL(50) on evaluation cases (best performing agents). Note: CEM-TD3(Population Size, Elite Size)."
+      - type: figure
+        src: "/images/icgnc/fig5-smoothness.png"
+        alt: "Horizontal bar charts of action policy smoothness in rad·Hz for three CEM-TD3 settings, SERL(50) and TD3 on each evaluation scenario."
+        width: 900
+        label: "Fig. 5"
+        caption: "Comparison of Action Policy Smoothness between CEM-TD3(20,10), CEM-TD3(50,25), CEM-TD3(50,10) with TD3 and SERL(50) on evaluation scenarios."
+      - type: text
+        text: |
+          In addition, a stability analysis was conducted by linearizing the combined controller-plants to
+          check for the eigen-values and time-series responses. Again, the systems are stable. Further analyses
+          reveal that the adaptation mechanisms in Fig. 2 are comparatively efficient in being robust and
+          adaptive just as the standalone bare-bone trained controllers. Indeed, with CEM-TD3 in Fig. 2b, given
+          a database of pre-trained agents which can be updated, the system switches to appropriate policies
+          based on a system identification model by predictively evaluating in parallel the strategies over
+          some time horizon. Switching between control policies is done via the Polyak update mechanism as used
+          in TD3. In the PPO adaptation framework, the FDI was pre-trained to detect failure and to return
+          corrective parameters which are later used by a filter to smooth out the control inputs.
+
+          Moreover, by comparing the inputs between a normal flight and a partial loss of the elevator in
+          Fig. 6, a more accentuated deflection of the elevator signal is noticed, which indicates an involved
+          strategy to address the failure, since in this case the tail is 70% less efficient. In general,
+          CEM-TD3 exhibits less aggressive control and higher nMAE values across all scenarios, indicating a
+          more conservative control strategy but with less precision in following the desired trajectory. PPO
+          appears, on the other hand, to be the most robust system, able to maintain the trajectory
+          (nMAE ≤ 2.7%) in almost all tested conditions, but its more involved control nature must be
+          considered against potential trade-offs like hardware limits and passenger comfort.
+      - type: figure
+        src: "/images/icgnc/fig6-time-traces.png"
+        alt: "Four panels of time traces over 80 s: tracked pitch, roll and sideslip against references, elevator, aileron and rudder deflections, body rates, airspeed, angle of attack and altitude."
+        width: 900
+        label: "Fig. 6"
+        caption: "Evaluation Time-Traces of CEM-TD3 (a) on Normal Flight, (b) With Partial Loss of Elevator, and PPO (c) on Normal Flight, (d) With Partial Loss of the Elevator."
+
+  # ------------------------------------------------------------------ Conclusions
+  - id: conclusions
+    title: "Summary and Conclusions"
+    blocks:
+      - type: text
+        text: |
+          This work combines two bio-inspired frameworks, Deep Reinforcement Learning (TD3) and Evolutionary
+          Strategy (CEM), resulting in CEM-TD3, alongside PPO to train controllers on a non-linear fixed-wing
+          aircraft model, aiming at optimal and smooth attitude control. The CEM-TD3's performance,
+          particularly its balance between tracking accuracy and control smoothness, and PPO's robust
+          adaptation across various operational scenarios significantly surpass existing benchmarks.
+
+          Future improvements can focus on expanding the range of fault scenarios, including complex concurrent
+          fault conditions. Moreover, enhancing the online adaptation frameworks with advanced efficient model
+          estimation techniques could offer valuable insights. Finally, validating the results requires real
+          practical flight tests. Advances in the explainability of NN-based controllers shall increase
+          trustworthiness and reliability.
+
+related:
+  title: "Related Work"
+  items:
+    - title: "Robust Multi-Agent Reinforcement Learning for Small UAS Separation Assurance under GPS Degradation and Spoofing"
+      url: "/publication/2026-cdc-robust-marl"
+      venue: "IEEE CDC 2026"
+    - title: "Runtime Safety Filtering for Learned Small UAS Separation Policies under GNSS Degradation"
+      url: "/publication/2026-dasc-runtime-safety-filtering"
+      venue: "DASC 2026"
+
+acknowledgement: "This research is supported by the Tsinghua University Initiative Scientific Research Program (20234616001), the National Natural Science Foundation of China (No. 61771281), and the Science and Technology Innovation 2030 \"New Generation Artificial Intelligence\" Major Project (2018AAA0101605)."

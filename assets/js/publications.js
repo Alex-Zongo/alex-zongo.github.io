@@ -1,15 +1,18 @@
 (function () {
-  var chips    = Array.prototype.slice.call(document.querySelectorAll('.pub-chip'));
+  var chips    = Array.prototype.slice.call(document.querySelectorAll('.pub-chip[data-topic]'));
+  var firstBtn = document.querySelector('[data-first-toggle]');
   var cards    = Array.prototype.slice.call(document.querySelectorAll('.pub'));
   var sections = Array.prototype.slice.call(document.querySelectorAll('[data-section]'));
   var countEl  = document.querySelector('.pub-filter__count');
   var emptyEl  = document.querySelector('.pub-empty');
+  var state    = { topic: 'all', first: false };
 
-  function apply(topic) {
+  function apply() {
     var shown = 0;
     cards.forEach(function (c) {
       var topics = (c.getAttribute('data-topics') || '').split(/\s+/);
-      var match = topic === 'all' || topics.indexOf(topic) !== -1;
+      var match = (state.topic === 'all' || topics.indexOf(state.topic) !== -1) &&
+                  (!state.first || c.getAttribute('data-first') === 'true');
       c.hidden = !match;
       if (match) shown++;
     });
@@ -17,7 +20,8 @@
       var anyVisible = s.querySelector('.pub:not([hidden])');
       s.hidden = !anyVisible;
     });
-    if (countEl) countEl.textContent = topic === 'all' ? '' : '[ ' + shown + ' ]';
+    var filtered = state.topic !== 'all' || state.first;
+    if (countEl) countEl.textContent = filtered ? '[ ' + shown + ' ]' : '';
     if (emptyEl) emptyEl.hidden = shown !== 0;
   }
 
@@ -25,9 +29,19 @@
     chip.addEventListener('click', function () {
       chips.forEach(function (c) { c.classList.remove('is-active'); c.setAttribute('aria-pressed', 'false'); });
       chip.classList.add('is-active'); chip.setAttribute('aria-pressed', 'true');
-      apply(chip.getAttribute('data-topic'));
+      state.topic = chip.getAttribute('data-topic');
+      apply();
     });
   });
+
+  if (firstBtn) {
+    firstBtn.addEventListener('click', function () {
+      state.first = !state.first;
+      firstBtn.classList.toggle('is-active', state.first);
+      firstBtn.setAttribute('aria-pressed', state.first ? 'true' : 'false');
+      apply();
+    });
+  }
 
   // Expandable citation
   document.querySelectorAll('.js-cite-toggle').forEach(function (btn) {

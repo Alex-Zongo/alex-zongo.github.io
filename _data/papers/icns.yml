@@ -1,0 +1,544 @@
+# Paper project page for "eVTOL Aircraft Energy Overhead Estimation under Conflict Resolution in
+# High-Density Airspaces" (layout: research-paper). Text and equations follow the ICNS 2026 paper
+# (arXiv 2604.06093). Inline math: $$...$$. Equation, figure, and table numbers follow the paper.
+
+venue: "26th Integrated Communications, Navigation and Surveillance (ICNS) Conference 2026 · Herndon, Virginia"
+
+authors:
+  - name: "Alex Zongo"
+    url: "/"
+    affil: [1]
+  - name: "Peng Wei"
+    url: "https://web.seas.gwu.edu/pwei/"
+    affil: [1]
+
+affiliations:
+  - id: 1
+    name: "Department of Mechanical and Aerospace Engineering, The George Washington University"
+
+awards:
+  - name: "Best in Session"
+    url: "https://i-cns.org/"
+
+teaser:
+  - type: youtube
+    src: "L_CJrEOIxFg"
+    width: 880
+    alt: "Traffic-level simulation of eVTOL aircraft cruising through a 10 nm airspace sector under MVP conflict resolution"
+    caption: "Supplementary video. eVTOL aircraft cruise inside a 10 nm radius airspace sector toward their exits under MVP-based tactical deconfliction."
+
+sections:
+  # ------------------------------------------------------------------ Motivation
+  - id: motivation
+    title: "Motivation"
+    blocks:
+      - type: text
+        text: |
+          Unlike conventional aircraft, eVTOL platforms operate under stringent energy constraints imposed by
+          current battery technology. The energy density limitations of lithium-ion cells leave little margin
+          for inefficiency, making precise energy planning essential for mission viability. In high-density
+          airspace where dozens of aircraft simultaneously navigate shared corridors, a natural question
+          arises: to what extent do conflict-resolution maneuvers impact energy consumption?
+
+          Understanding this relationship is essential, not only to ensure adequate reserves in worst-case
+          scenarios but also to avoid overly conservative planning that unnecessarily constrains capacity and
+          increases operational costs. Traditional flight planning computes energy requirements based on
+          nominal trajectories, leaving operators without quantitative guidance on the additional expenditure
+          that tactical deconfliction may entail.
+
+          Among deterministic approaches for airborne separation assurance, the Modified Voltage Potential
+          (MVP) method has emerged as a widely studied baseline. MVP iteratively computes minimal velocity
+          adjustments to prevent protected-zone incursions within a specified look-ahead time. However, while
+          MVP ensures separation, the energy implications of its commanded maneuvers have not been
+          systematically characterized.
+      - type: heading
+        text: "Contributions"
+      - type: text
+        text: |
+          1. We develop a physics-based eVTOL power consumption model and integrate it with MVP-based tactical
+             deconfliction within a traffic-level simulation, enabling systematic evaluation of energy
+             efficiency across high-density scenarios.
+          2. We empirically demonstrate that MVP-based deconfliction is energy-efficient, with median overhead
+             below 1.5% across all density levels studied, while identifying traffic conditions that produce
+             heavy-tailed overhead distributions relevant to reserve planning.
+          3. We develop a machine learning model that quantifies uncertainty in energy overhead during en route
+             flight within a sector. Because conflict outcomes depend on future traffic interactions, precise
+             point prediction is not reliable; the model instead provides calibrated uncertainty bounds that
+             support conservative yet targeted reserve energy determination.
+
+  # ------------------------------------------------------------------ Power model
+  - id: power-model
+    title: "eVTOL Power Consumption Model"
+    blocks:
+      - type: text
+        text: |
+          The energy consumption model captures tilt-rotor eVTOL aircraft power requirements in cruise flight.
+          The model follows the component build-up methodology established in classical aircraft design while
+          incorporating rotorcraft-specific formulations from momentum theory. The baseline configuration
+          represents a six-rotor tilt-rotor eVTOL aircraft in the Joby S4 class. The geometric and aerodynamic
+          parameters are drawn from the OpenVSP-based parametric model developed by Gonzalez and Huynh,
+          supplemented by published data. Table I summarizes key configuration parameters.
+      - type: table
+        label: "Table I"
+        caption: "Baseline eVTOL Configuration Parameters."
+        headers: ["Parameter", "Value", "Parameter", "Value"]
+        rows:
+          - ["Number of rotors", "6", "Wing aspect ratio", "10.8"]
+          - ["Rotor diameter (m)", "2.9", "Max takeoff mass (kg)", "2,177"]
+          - ["Wing area (m²)", "10.83", "Battery capacity (kWh)", "136"]
+          - ["Wing airfoil geometry", "NACA2418", "Wing span (m)", "10.66"]
+          - ["Max RPM", "800", "\\# of blades per rotor", "5"]
+          - ["Cruise RPM", "300", "Cruise altitude (ft)", "2,000"]
+          - ["Max shaft power (kW)", "$$115 \\times 6$$", "Peak motor torque (Nm)", "1,677.15"]
+      - type: heading
+        text: "Aerodynamic Drag"
+      - type: text
+        text: |
+          In cruise flight, the nacelles are oriented horizontally, and the wing fully supports the aircraft's
+          weight. The drag model computes contributions from each major aircraft component: wing, fuselage,
+          tail surfaces, propulsion pods, and landing gear. The zero-lift drag coefficient for streamlined
+          components follows the standard form
+      - type: equation
+        latex: 'C_{D,0}^{(i)} = \mathrm{FF}^{(i)} \cdot C_f^{(i)} \cdot \frac{S_{\mathrm{wet}}^{(i)}}{S_{\mathrm{ref}}},'
+      - type: text
+        text: |
+          where $$\mathrm{FF}^{(i)}$$ is the form factor accounting for thickness effects,
+          $$C^{(i)}_f=0.455/\log^{2.58}_{10}(\mathrm{Re})$$ is the skin friction coefficient from the
+          Prandtl-Schlichting turbulent flat-plate formula, $$S_{\mathrm{wet}}^{(i)}$$ is the wetted area of
+          component $$i$$, and $$S_{\mathrm{ref}}=S_\mathrm{wing}$$. Landing gear and propulsion pods are
+          modeled using bluff-body correlations. The total parasitic drag coefficient is
+      - type: equation
+        latex: 'C_{D,p} = \sum_i C_{D,0}^{(i)}. \tag{1}'
+      - type: text
+        text: |
+          The wing also produces induced drag from lift generation. From lifting-line theory, the induced drag
+          is $$D_i \approx W^2 / (\pi \cdot \mathrm{AR} \cdot e \cdot q \cdot S_{\mathrm{wing}})$$, where
+          $$\mathrm{AR}$$ is the wing aspect ratio, $$e=0.8$$ is the Oswald efficiency factor,
+          $$q=\frac{1}{2}\rho V^2$$ is the dynamic pressure at cruise altitude $$h=2000$$ ft, and $$W$$ is the
+          aircraft weight. The total drag is $$D_{\mathrm{total}} = D_p + D_i$$, where
+          $$D_p = C_{D,p} \cdot q \cdot S_{\mathrm{ref}}$$. Note that the parasite drag is dominant
+          ($$D_p \gg D_i$$).
+      - type: heading
+        text: "Rotor Power"
+      - type: text
+        text: |
+          In cruise, the wing and tail generate enough lift to support the aircraft's weight while the rotors
+          provide forward thrust to overcome drag, so the thrust required to maintain steady flight at speed
+          $$V$$ is $$T_{\mathrm{req}} = D_{\mathrm{total}}$$. At cruise speeds, the Glauert high-speed
+          approximation applies, and the induced velocity through the rotor disk is
+          $$v_i \approx v_h^2/V$$, where $$v_h=\sqrt{T_{\mathrm{req}}/(2\rho A_{\mathrm{total}})}$$ is the
+          hover induced velocity and $$A_\mathrm{total}=A \cdot N_\mathrm{rotors}$$ is the total rotor disk
+          area. The total induced power, accounting for non-ideal losses, is
+      - type: equation
+        latex: 'P_{\mathrm{ind}} = \kappa \cdot T_{\mathrm{req}} \cdot v_i, \tag{2}'
+      - type: text
+        text: |
+          where $$\kappa = 1.15$$ captures non-uniform inflow, tip losses, and other rotor non-idealities in
+          cruise. The profile power overcomes blade drag and is computed via blade element theory:
+      - type: equation
+        latex: 'P_{\mathrm{profile}} = \frac{C^b_d \sigma}{8} (1 + k_\mu \mu_r^2) \cdot \rho A (\Omega R)^3 \cdot N_{\mathrm{rotors}}, \tag{3}'
+      - type: text
+        text: |
+          where $$\sigma=N_b c /(\pi R)\approx 0.083$$ is the rotor solidity, $$R$$ is the rotor radius,
+          $$N_b=5$$ is the number of blades, $$A$$ is the single-rotor disk area, and $$c$$ is the blade chord.
+          $$\mu_r=V / (\Omega R)$$ is the advance ratio, with $$\Omega = 300$$ RPM at the set cruise altitude,
+          and $$k_\mu=4.65$$ accounts for advancing blade effects. The blade drag coefficient
+          $$C_{d}^b = C^b_{d,0} (1 + k_{\mathrm{lift}} (C_T/\sigma)^2)$$ includes lift-dependent contributions,
+          with $$C^b_{d,0}=0.012$$ and $$k_{\mathrm{lift}}=6$$. The power required to overcome airframe drag
+          in forward flight is
+      - type: equation
+        latex: 'P_{\mathrm{parasite}} = D_{\mathrm{total}} \cdot V. \tag{4}'
+      - type: heading
+        text: "Total Power and Energy Integration"
+      - type: split
+        side: right
+        text: |
+          Combining the power components from Equations (2)–(4) with drivetrain losses and auxiliary loads
+          yields
+
+          $$P_{\mathrm{total}} = \frac{P_{\mathrm{ind}} + P_{\mathrm{profile}} + P_{\mathrm{parasite}}}{\eta_{\mathrm{drv}}} + P_{\mathrm{hotel}}, \tag{5}$$
+
+          where $$\eta_{\mathrm{drv}}=0.85$$ represents drivetrain efficiency (motors, inverters, and
+          mechanical transmission) and $$P_{\mathrm{hotel}}\approx2$$ kW accounts for avionics, environmental
+          control, and auxiliary systems. The energy consumed over a flight segment is
+
+          $$E = \int_0^{t_f} P_{\mathrm{total}}(t) \, dt. \tag{6}$$
+
+          Fig. 1 illustrates the power-velocity relationship for the baseline configuration. The total
+          available shaft power of 690 kW provides a substantial margin throughout the cruise envelope. The
+          curve exhibits qualitative behavior consistent with published tilt-rotor analyses.
+        figure:
+          src: "/images/icns/power_components_cruise_only.png"
+          alt: "Power versus airspeed in cruise, split into induced, profile, parasite, and hotel power, with the available shaft power as a dashed line."
+          label: "Fig. 1"
+          caption: "Power-velocity relationship for the baseline tilt-rotor configuration in cruise flight ($$V \\geq 85$$ kt), showing contributions from induced, profile, parasite, and hotel power. The available shaft power (dashed) provides margin throughout the operating envelope."
+      - type: text
+        text: |
+          The model has not been validated quantitatively against flight test data; validation is limited to
+          qualitative agreement with expected power-velocity trends for tilt-rotor aircraft. This study focuses
+          on cruise operations; extensions to full-envelope operations, including climb, descent, and holding
+          patterns, remain an area for future work.
+
+  # ------------------------------------------------------------------ Simulation framework
+  - id: simulation
+    title: "Conflict Resolution and Simulation Framework"
+    blocks:
+      - type: heading
+        text: "Airspace and Traffic Scenario"
+      - type: split
+        side: right
+        text: |
+          The simulation environment consists of a circular free-flight airspace sector of radius
+          $$R_{\text{sector}}=10$$ nm where each eVTOL aircraft operates without a predefined route. This
+          configuration provides a control setting in which traffic density and conflict frequency can be
+          systematically varied while isolating the effects of tactical deconfliction from strategic flow
+          management. All operations occur at a single cruise altitude $$h=2000$$ ft.
+
+          At the start of each run, $$N$$ aircraft are instantiated simultaneously within the sector, separated
+          by at least $$d_{\text{min}} = \alpha \, R_{\text{sector}}/\sqrt{N}$$ with $$\alpha=0.9\sqrt{\pi}$$.
+          All aircraft are initialized at the maximum range speed
+          $$V_{\text{br}} = \arg \min P(V)/V \approx 157$$ kt. Each aircraft is assigned an exit waypoint on
+          the sector boundary, with the exit bearing sampled uniformly from $$[60^\circ, 180^\circ]$$ relative
+          to the entry bearing.
+        figure:
+          src: "/images/icns/traffic_sim.png"
+          alt: "eVTOL aircraft in green cruising inside a circular sector toward red exit points, each surrounded by its protected zone."
+          width: 460
+          label: "Fig. 2"
+          caption: "A traffic-level scenario where the eVTOL aircraft (in green) are cruising, inside a 10 nm radius airspace sector, towards their exit (red dots). The circle around each aircraft represents the protected zone."
+      - type: text
+        text: |
+          Traffic density is controlled directly through the number of simultaneously cruising aircraft
+          $$N$$. Traffic counts range from $$N=10$$ to $$N=60$$, spanning instantaneous densities from
+          approximately 32 to 191 aircraft per 1000 nm². The upper bound corresponds to near-saturation
+          conditions where the initial spacing constraint approaches the protected zone radius. The combination
+          of inward-scaled initial positions, randomized entry bearings, and constrained exit angles ensures
+          that aircraft trajectories converge toward the sector interior, creating a natural conflict zone.
+      - type: table
+        label: "Table II"
+        caption: "Simulation Environment Parameters"
+        headers: ["Parameter", "Symbol", "Value"]
+        rows:
+          - ["Sector radius", "$$R_{\\mathrm{sector}}$$", "10 nm"]
+          - ["Max-range cruise speed", "$$V_{\\mathrm{br}}$$", "157 kt"]
+          - ["Initial separation factor", "$$\\alpha$$", "$$0.9\\sqrt{\\pi} \\approx 1.60$$"]
+          - ["Exit bearing range", "—", "$$[60^\\circ, 180^\\circ]$$"]
+          - ["Traffic count", "$$N$$", "10–60"]
+      - type: heading
+        text: "MVP Tactical Deconfliction"
+      - type: split
+        side: left
+        text: |
+          A conflict is detected when two aircraft are predicted to lose separation within a specified
+          look-ahead time $$t_{\mathrm{look}}$$. Each aircraft maintains a protected zone, a horizontal disc
+          of radius $$r_\mathrm{pz}$$ centered on its position. The conflict detection condition is
+          $$\lVert\mathbf{d}_{\mathrm{CPA}}\rVert < r_\mathrm{pz}$$ and $$t_{\mathrm{CPA}} < t_{\mathrm{look}}$$,
+          where $$\mathbf{d}_{\mathrm{CPA}}$$ is the predicted relative position at the closest point of
+          approach (CPA) and $$t_{\mathrm{CPA}}$$ is the time to CPA.
+
+          Upon conflict detection, MVP computes a velocity adjustment that eliminates the predicted
+          protected-zone intrusion. The algorithm determines the minimum displacement required to move the
+          predicted CPA position to the boundary of the intruder's protected zone, then converts this spatial
+          displacement into a velocity change:
+
+          $$\Delta v =\frac{r_{\mathrm{pz}} - \lVert\mathbf{d}_{\mathrm{cpa}}\rVert}{t_{\mathrm{cpa}}} \cdot \hat{\mathbf{n}}, \tag{7}$$
+
+          where $$\hat{\mathbf{n}}$$ is the unit vector from the predicted intruder's position at CPA toward
+          the nearest point on the protected-zone boundary.
+        figure:
+          src: "/images/icns/mvp_res.png"
+          alt: "MVP resolution geometry: the predicted closest point of approach is moved to the edge of the intruder's protected zone."
+          label: "Fig. 3"
+          caption: "Modified Voltage Potential (MVP) conflict resolution geometry adapted from Hoekstra et al."
+      - type: text
+        text: |
+          Given a pair of conflicting aircraft, both compute avoidance vectors pointing away from each other's
+          predicted CPA positions, producing inherently complementary maneuvers without explicit communication.
+          When an aircraft detects multiple simultaneous conflicts, MVP sums the individual resolution vectors.
+          The algorithm operates iteratively, recomputing resolutions at each time step as the traffic situation
+          evolves. After executing a resolution maneuver, the aircraft reverts to its original velocity when
+          (1) the original conflict has been resolved, indicated by passage beyond the computed CPA; and
+          (2) resuming the original velocity would not create a new conflict within the look-ahead horizon.
+      - type: table
+        label: "Table III"
+        caption: "Conflict Detection and Resolution Parameters"
+        headers: ["Parameter", "Symbol", "Value"]
+        rows:
+          - ["Protected zone radius", "$$r_{\\mathrm{pz}}$$", "0.6 nm"]
+          - ["Permitted speed range", "—", "85–185 kt"]
+          - ["Look-ahead time", "$$t_{\\mathrm{look}}$$", "90 s"]
+      - type: heading
+        text: "Data Collection"
+      - type: text
+        text: |
+          The simulation framework is implemented on top of the BlueSky open-source air traffic simulator,
+          extended with the eVTOL power consumption model. Simulations are conducted across 11 traffic density
+          levels with $$N \in \{ 10,15,\dots,60\}$$ aircraft. For each traffic count, 200 independent runs are
+          executed with randomized initial positions and destination assignments. The resulting dataset
+          comprises about 71,767 aircraft transits.
+
+          The primary outcome variable is relative energy overhead due to conflict resolution. For each
+          transit, we compute baseline energy consumption $$e_{\mathrm{baseline}}$$ along a conflict-free
+          trajectory at $$V_{\mathrm{br}}$$, and actual consumption $$e_{\mathrm{actual}}$$ by integrating
+          instantaneous total power over the realized trajectory and dividing by path length. The relative
+          overhead is
+      - type: equation
+        latex: '\delta_E = \frac{e_{\mathrm{actual}} - e_{\mathrm{baseline}}}{e_{\mathrm{baseline}}}. \tag{8}'
+      - type: text
+        text: |
+          To support the predictive model, we extract features available at mission initiation, before the
+          aircraft begins its transit. Summarized in Table IV, these features characterize the aircraft's
+          initial state, the surrounding traffic, and the conflict situation as assessed by the MVP algorithm
+          at the beginning of cruise.
+      - type: table
+        label: "Table IV"
+        caption: "Input Features for Energy Prediction Model"
+        headers: ["Category", "Features"]
+        rows:
+          - ["Aircraft State", "Normalized speed deviation from $$V_{\\mathrm{br}}$$; radial position from sector center; route distance; the variance of relative bearing and speed among neighbors; angle between ownship's planned heading and mean neighbor heading"]
+          - ["MVP Resolution", "Suggested heading change $$\\Delta\\psi$$; suggested speed change magnitude $$\\lVert\\Delta v\\rVert$$; sector congestion $$N/(\\pi R_{\\mathrm{sector}}^2)$$; neighborhood conflict density"]
+          - ["Conflict Severity", "Weighted urgency measure $$w_{\\mathrm{deg}}$$ combining temporal and spatial proximity; minimum $$t_{\\mathrm{CPA}}$$; minimum $$d_{\\mathrm{CPA}}$$"]
+      - type: text
+        text: |
+          Not all detected conflicts pose equal risk to energy consumption. We define a conflict severity metric
+          $$w_{\mathrm{deg}}$$ that assigns higher weight to conflicts that are both temporally imminent and
+          spatially severe:
+      - type: equation
+        latex: 'w_{\mathrm{deg}} = \frac{1}{N-1} \sum_{i\in \mathcal{C}} \exp \Big( - \frac{t_{\mathrm{CPA},i} }{0.35\, t_{\mathrm{look}}} \Big) \cdot \max \Big( \frac{ r_{\mathrm{pz}}-d_{\mathrm{CPA},i} }{r_{\mathrm{pz}}},0 \Big).'
+      - type: text
+        text: |
+          The exponential term penalizes temporal proximity, while the linear term scales with the depth of
+          predicted protected-zone intrusion. The normalization by $$N-1$$ enables comparison across different
+          traffic densities.
+
+  # ------------------------------------------------------------------ Prediction model
+  - id: prediction
+    title: "Energy Overhead Prediction"
+    blocks:
+      - type: heading
+        text: "Problem Formulation"
+      - type: text
+        text: |
+          The prediction task is to estimate the relative energy overhead $$\delta_E$$, conditioned on the
+          feature vector $$\mathbf{x}$$ available at the start of cruise. Since conflict resolution outcomes
+          are inherently stochastic, depending on the evolving behavior of surrounding traffic, we seek a
+          model that captures the distribution $$p(\delta_E\,\vert\,\mathbf{x})$$ rather than a single point
+          estimate.
+
+          Energy overhead $$\delta_E$$ is non-negative and right-skewed: most transits incur small overhead
+          while a few experience substantially higher values due to cascading conflicts in dense traffic. We
+          apply a log-transformation $$z = \log(1 +\delta_E)$$, which maps the non-negative, skewed overhead
+          values onto an unbounded scale where a Gaussian assumption is appropriate:
+          $$z \,\vert\, \mathbf{x} \sim \mathcal{N}( \mu_z(\mathbf{x}), \sigma_z^2(\mathbf{x}) )$$. The model
+          predicts the mean and variance of $$z$$; energy overhead is then recovered by inverting the
+          transformation, $$\delta_E=\exp(z) - 1$$.
+      - type: heading
+        text: "Network Architecture"
+      - type: figure
+        src: "/images/icns/prob_model_3.png"
+        alt: "Network diagram: input embedding, a stack of feed-forward blocks with residual connections, and two output heads for mean and log-variance."
+        width: 860
+        label: "Fig. 4"
+        caption: "Architecture of the energy prediction neural network. Fully connected (FC) layers with feed-forward network (FFN) blocks and residual connections produce distributional parameters for the transformed energy overhead variable."
+      - type: text
+        text: |
+          The model consists of an input embedding layer, a stack of $$L$$ feedforward (FFN) blocks with
+          residual connections and layer normalization, and two output heads. The input feature vector
+          $$\mathbf{x}\in \mathbb{R}^{d_0}$$ is projected into a $$d$$-dimensional hidden representation
+          through a linear layer with SiLU activation and dropout. The final hidden state $$\mathbf{h}_L$$ is
+          mapped to distributional parameters through two linear output heads:
+      - type: equation
+        latex: '\begin{aligned} \mu_z &= \mathbf{w}_\mu^\top \mathbf{h}_L + \mathbf{b}_\mu, \\ \log \sigma_z^2 &= \mathrm{clamp}( \mathbf{w}_\sigma^\top \mathbf{h}_L + \mathbf{b}_\sigma, \lambda_{\mathrm{min}}, \lambda_{\mathrm{max}} ). \end{aligned}'
+      - type: text
+        text: |
+          The log-variance is clamped to prevent numerical instability during training.
+      - type: heading
+        text: "Training Objective"
+      - type: text
+        text: |
+          The model is trained by minimizing the Gaussian negative log-likelihood in the transformed space over
+          the neural network parameters $$\theta$$:
+      - type: equation
+        latex: '\mathcal{L}(\theta) = \frac{1}{2} \mathbb{E}_{(\mathbf{x},\delta_E)\sim \mathcal{D}} \Bigg[ \log\sigma_z^2(\mathbf{x}) +\frac{(z - \mu_z(\mathbf{x}))^2}{\sigma_z^2(\mathbf{x})} \Bigg], \tag{9}'
+      - type: text
+        text: |
+          where $$z = \log(1+\delta_E)$$ is computed from the observed energy overhead. Training in the
+          transformed space improves numerical stability compared to directly modeling the bounded variable
+          $$\delta_E$$. The dataset is partitioned into training (80%) and validation (20%) sets. The model
+          checkpoint with the lowest validation NLL is retained for evaluation.
+      - type: table
+        label: "Table V"
+        caption: "Model Configuration and Training Hyperparameters"
+        headers: ["Component", "Value"]
+        rows:
+          - ["Input dimension", "$$d_0$$ (number of features)"]
+          - ["Hidden dimension", "128"]
+          - ["FFN blocks", "4"]
+          - ["Activation", "SiLU"]
+          - ["Dropout", "0.05"]
+          - ["Log-variance clamp", "$$[-8, 3]$$"]
+          - ["Optimizer", "AdamW"]
+          - ["Learning rate", "$$3\\times 10^{-4}$$"]
+          - ["Weight decay", "$$10^{-4}$$"]
+          - ["Batch size", "256"]
+          - ["Gradient clipping", "1.0"]
+          - ["Epochs", "10,000"]
+          - ["Train/validation split", "80% / 20%"]
+          - ["Model selection", "Minimum validation NLL"]
+      - type: heading
+        text: "Inference"
+      - type: text
+        text: |
+          At inference time, the model outputs the predicted distribution parameters $$\mu_z, \sigma_z^2$$
+          for a given feature vector $$\mathbf{x}$$. The expected energy overhead under the shifted log-normal
+          distribution is
+      - type: equation
+        latex: '\mathbb{E}[\delta_E] \approx \exp\Big( \mu_z + \frac{\sigma_z^2}{2} \Big) - 1. \tag{10}'
+      - type: text
+        text: |
+          For reserve determination, we compute quantiles by transforming the corresponding Gaussian quantiles:
+      - type: equation
+        latex: '\delta_{E,q} \approx \exp\Big(\mu_z + \sigma_z \cdot \Phi^{-1}(q) \Big) - 1, \tag{11}'
+      - type: text
+        text: |
+          where $$\Phi^{-1}(q)$$ is the standard normal quantile function. The upper quantile (e.g.,
+          $$q=0.9$$) provides a conservative estimate for energy reserve calculations, while the prediction
+          interval width quantifies uncertainty.
+
+  # ------------------------------------------------------------------ Results
+  - id: results
+    title: "Experimental Evaluation"
+    blocks:
+      - type: heading
+        text: "Energy Overhead Characterization"
+      - type: figures
+        items:
+          - src: "/images/icns/overhead_kde_overlay_p95.png"
+            alt: "Overlaid distributions of relative energy overhead in log space for each traffic density, with dashed 95th-percentile markers."
+            label: "Fig. 5"
+            caption: "Distribution of relative energy overhead by traffic density, shown in log-space to reveal structure obscured by right-skew. Dashed vertical lines indicate the 95th percentile (P95) for each scenario. Medians cluster tightly near 1% across all densities, while P95 values spread from 4.5% to 5.3%, illustrating that density primarily affects tail behavior rather than typical energy overhead."
+          - src: "/images/icns/conflict_involved_free.png"
+            alt: "Fraction of aircraft in conflict versus conflict-free at the start of cruise as traffic density increases, crossing near N equals 40."
+            label: "Fig. 6"
+            caption: "Fraction of aircraft detected in conflict by MVP versus conflict-free at the beginning of cruise flight, as a function of traffic density. At low densities, the majority of aircraft begin their en route flight with no active conflict detections. The crossover near $$N = 40$$ coincides with the onset of heavier energy overhead tails in Fig. 5."
+      - type: text
+        text: |
+          The dataset comprises approximately 71,767 sector transits spanning $$N\in\{ 10, 15,\dots,60 \}$$
+          aircraft. Notably, no near mid-air collisions (NMACs) occurred across all simulations.
+
+          A key finding is that MVP-based deconfliction is energy-efficient: the distributions share a common
+          mode near 1% overhead across all density levels, and median overhead remains below 1.5% even at the
+          highest densities. However, the distributions exhibit density-dependent right tails visible in the
+          shifting P95 markers. Maximum observed energy overhead reaches 44% at $$N=60$$ compared to 7% at
+          $$N=10$$. These tail cases arise when aircraft encounter sustained multi-aircraft conflicts requiring
+          prolonged maneuvering.
+
+          The growing tail weight is explained by the increasing fraction of aircraft that are already in
+          detected conflict at the start of cruise. As shown in Fig. 6, the fraction of aircraft beginning
+          cruise with no MVP-detected conflicts decreases from 87% at $$N=10$$ to 38% at $$N=60$$, with a
+          crossover near $$N=40$$. For operational planning, these results support targeted rather than blanket
+          reserve policies. A 4–5% energy margin accommodates 95% of tactical deconfliction scenarios across all
+          density levels studied.
+      - type: table
+        label: "Table VI"
+        caption: "Energy Overhead Statistics by Traffic Density. P90 and P95 represent the 90th and 95th percentiles, respectively."
+        headers: ["N", "Mean (%)", "Median (%)", "P90 (%)", "P95 (%)", "Max (%)"]
+        rows:
+          - ["10", "1.42", "0.98", "3.36", "4.51", "6.98"]
+          - ["20", "1.34", "0.94", "3.06", "3.84", "12.56"]
+          - ["30", "1.43", "1.00", "3.07", "3.87", "24.87"]
+          - ["40", "1.61", "1.13", "3.52", "4.38", "22.97"]
+          - ["50", "1.85", "1.29", "3.76", "4.72", "36.49"]
+          - ["60", "2.12", "1.44", "4.06", "5.30", "44.23"]
+      - type: heading
+        text: "Prediction Performance"
+      - type: text
+        text: |
+          The mean absolute error (MAE) on the held-out validation set is 1.0%, indicating point predictions
+          are typically within 1.0 percentage points of the actual energy overhead. The model's primary purpose
+          is to provide calibrated uncertainty bounds for reserve planning, not precise point forecasts, because
+          the eventual energy overhead depends on future traffic encounters and resolution geometry, which
+          cannot be observed at mission start.
+
+          The Pearson correlation of 0.50 indicates a moderate linear association between predictions and
+          observations. The coefficient of determination $$R^2 \approx 0.22$$ indicates that the model
+          explains approximately 22% of the variance in energy overhead, a reasonable result given that
+          conflict resolution outcomes depend on future traffic interactions. Stratifying results by whether
+          the aircraft encountered a conflict, MAE is 0.7% for conflict-free transits versus 1.3% for
+          conflict-involved transits.
+      - type: table
+        label: "Table VII"
+        caption: "Prediction Performance on Validation Set"
+        headers: ["Metric", "Value"]
+        rows:
+          - ["MAE (overall)", "1.0%"]
+          - ["MAE (conflict-free)", "0.7%"]
+          - ["MAE (conflict-involved)", "1.3%"]
+          - ["RMSE", "1.8%"]
+          - ["Pearson correlation", "0.50"]
+          - ["$$R^2$$", "0.22"]
+      - type: heading
+        text: "Uncertainty Calibration"
+      - type: text
+        text: |
+          The empirical coverage of 96% for the nominal 80% interval, and 98% for the nominal 90% interval,
+          indicates the model is conservative: actual overhead falls within predicted bounds more often than
+          the nominal rate suggests. For safety-critical reserve planning, this conservatism is desirable.
+
+          The prediction interval widths of approximately 5.3% (80% level) and 6.8% (90% level) are narrow
+          enough to be operationally useful. An operator targeting 90% confidence could use the upper bound of
+          the 90% interval as a reserve margin, obtaining values consistent with the empirical P90 statistics in
+          Table VI. The standardized residuals in $$z$$-space have mean near zero (0.08) and standard deviation
+          0.68, indicating slight conservatism in the model's internal representation.
+      - type: table
+        label: "Table VIII"
+        caption: "Uncertainty Calibration on Validation Set"
+        headers: ["Metric", "Nominal", "Empirical"]
+        rows:
+          - ["80% interval coverage", "80%", "96%"]
+          - ["90% interval coverage", "90%", "98%"]
+          - ["80% interval width", "—", "5.3%"]
+          - ["90% interval width", "—", "6.8%"]
+          - ["$$z$$-residual mean", "0", "0.08"]
+          - ["$$z$$-residual std", "1", "0.68"]
+
+  # ------------------------------------------------------------------ Discussion
+  - id: discussion
+    title: "Discussion"
+    blocks:
+      - type: text
+        text: |
+          The finding that MVP imposes modest typical overhead while maintaining zero NMACs has practical
+          implications for Advanced Air Mobility. Tactical conflict resolution need not be viewed as a
+          significant energy burden. The pronounced right-skewness of the overhead distribution, however,
+          warrants attention: occasional high-overhead events (reaching 44% at the highest densities) are
+          operationally significant for reserve planning. The 95th percentile guidance of 4–5% provides a
+          concrete, empirically-grounded reserve target.
+
+          From an operational standpoint, the model enables a shift from blanket to situation-specific reserve
+          policies. Rather than applying a uniform 5% energy reserve to all flights regardless of conditions, a
+          dispatch system could query the model with pre-flight features such as current traffic count, initial
+          conflict detections, and planned route geometry, and receive tailored upper bounds.
+      - type: heading
+        text: "Limitations"
+      - type: text
+        text: |
+          First, the eVTOL power model has not been validated against flight test data; absolute energy values
+          should be interpreted with caution. However, because overhead is computed as a ratio between
+          conflict-affected and conflict-free energy consumption using the same power model, systematic biases
+          in absolute power largely cancel. Second, simulations operated at cruise altitude throughout, avoiding
+          transition phases where energy costs and modeling uncertainty are greatest, making the cruise-only
+          results a conservative lower bound on the overall energy impact of tactical deconfliction. Third, the
+          prediction model uses only pre-flight features; real-time updates during flight could improve accuracy
+          as conflicts develop. Fourth, this study focused exclusively on MVP; alternative algorithms may
+          exhibit different energy consumption characteristics.
+
+related:
+  title: "Related Work"
+  items:
+    - url: "/publication/regional-air-mobility-evtol-energy"
+      title: "Energy-Coupled Assessment of Strategic and Tactical Deconfliction for Electric Regional Air Mobility"
+      venue: "AIAA SciTech 2027"
+      text: "Extends the power model to the full flight envelope and couples it with strategic departure management, MVP tactical conflict resolution, and terminal procedures in a ten-vertiport network."
+
+acknowledgement: "This project is supported by the NASA Grant 80NSSC23M0059 under the NASA University Leadership Initiative."

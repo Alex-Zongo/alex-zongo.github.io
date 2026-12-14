@@ -1,0 +1,668 @@
+# Paper project page for "Energy-Coupled Assessment of Strategic and Tactical Deconfliction for Electric
+# Regional Air Mobility" (layout: research-paper). Text, equations, figures, and tables follow the AIAA
+# SciTech 2027 paper (arXiv 2612.14287); figures are compiled from the paper's TikZ sources.
+# Inline math: $$...$$. Equation, figure, and table numbers follow the paper.
+
+venue: "AIAA SciTech Forum 2027"
+
+authors:
+  - name: "Alex Zongo"
+    url: "/"
+    affil: [1]
+  - name: "Sergio Calderon Ochoa"
+    affil: [2]
+  - name: "Anh-Duong Nguyen"
+    affil: [3]
+  - name: "Son Tran"
+    url: "https://computerscience.nmsu.edu/facultydirectory/individual-bio-pages/son-tran.html"
+    affil: [3]
+  - name: "Liang Sun"
+    url: "https://www.ecs.baylor.edu/person/dr-liang-sun"
+    affil: [2]
+  - name: "Peng Wei"
+    url: "https://web.seas.gwu.edu/pwei/"
+    affil: [1]
+
+affiliations:
+  - id: 1
+    name: "The George Washington University"
+  - id: 2
+    name: "Baylor University"
+  - id: 3
+    name: "New Mexico State University"
+
+teaser:
+  - type: iframe
+    src: /demos/ram-terminal/index.html
+    height: 1180
+    alt: "Interactive replay of regional air mobility traffic on the Tennessee point-to-point network"
+    caption: "Interactive demo. 90 minutes at 130 flights/h on the Tennessee point-to-point network. Select a vertiport to follow its arrivals; switch the procedure and strategy above the map."
+
+abstract: >
+  Electric regional air mobility (eRAM) is envisioned to improve connections between nearby cities, rural
+  communities, and airports using electric vertical takeoff and landing aircraft that do not require
+  runways. Realizing these services requires traffic management that preserves separation while leaving
+  each flight enough energy to land with the required battery reserve. We develop a fast-time simulation
+  that couples a full-envelope tilt-rotor power model with strategic departure management, tactical
+  conflict resolution, and coordinated terminal arrivals and departures. Using a ten-vertiport Tennessee
+  network with point-to-point and structured-route airspace designs and a prospective increased-energy
+  battery, we compare departure scheduling strategies that either assign arrival times from estimated
+  vertiport capacity or release flights based on current traffic and destination occupancy. Coordinated
+  terminal arrival and departure procedures substantially reduce separation violations near vertiports.
+  With capacity-based arrival times, however, this improvement comes with lower throughput and more
+  arrivals below the required energy reserve. Releasing flights based on current traffic, at a fixed
+  capacity threshold, reduces airborne holding time and low-reserve arrivals but serves substantially less
+  demand. Screening tactical maneuvers against the battery energy reserve has little effect on arrival
+  reserves, so the energy consumed in terminal routing and holding must be planned before takeoff. These
+  findings motivate flight scheduling that accounts for terminal arrival capacity and energy consumption
+  during holding, with demand served, separation, and reserve requirements assessed jointly.
+
+sections:
+  # ------------------------------------------------------------------ Motivation
+  - id: motivation
+    title: "Motivation"
+    blocks:
+      - type: text
+        text: |
+          Electric regional air mobility (eRAM) aims to improve connectivity between nearby cities, rural
+          communities, and airports through air transportation, using electric vertical takeoff and landing
+          (eVTOL) aircraft. Translating these aircraft capabilities into RAM services requires coordinating
+          flights through shared airspace and vertiports while preserving sufficient energy to complete each
+          flight.
+
+          Coordination in regional air mobility becomes more complex as flights compete for access to shared
+          routes and vertiports. Strategic conflict management can adjust departure times to account for
+          anticipated conflicts and capacity constraints along routes and at destination vertiports. Once
+          flights are airborne, tactical conflict resolution addresses conflicts that remain or develop as the
+          air traffic evolves. Traffic-management algorithms also affect flight energy requirements: speed
+          adjustment used to resolve arrival conflicts can increase energy consumption, and an arriving eVTOL
+          may consume additional energy while holding before landing. Assessing RAM, therefore, requires
+          examining demand served and separation together with the energy remaining at arrival.
+
+          Terminal procedures determine how arrivals join holding patterns, proceed to final approach, and share
+          access to a vertiport with departures. The additional distance and airborne waiting time associated
+          with these procedures consume energy and can reduce the reserve remaining at landing. Their effects
+          therefore need to be assessed together with strategic departure decisions and tactical conflict
+          resolution.
+      - type: heading
+        text: "Contributions"
+      - type: text
+        text: |
+          1. A full-envelope tilt-rotor eVTOL power model that accounts for the changing contributions of wing
+             lift and rotor thrust through vertical flight, transition, and cruise. Integrating electrical power
+             along each simulated trajectory captures the energy consumed during terminal routing, holding, and
+             tactical maneuvers.
+          2. An integrated simulation of strategic departure decisions, tactical conflict resolution, and
+             terminal procedures. The modeled terminal arrival and departure procedure combines spaced holding
+             positions, defined entry and exit paths, a shared final approach course, and coordinated departure
+             routing and clearance.
+          3. An assessment of how airspace design, demand rate, strategic conflict management, and vertiport
+             operating rules affect demand served, delay, separation violations, and arrival reserves.
+             Comparison with a simplified reference assesses how coordinated terminal arrival and departure
+             rules affect separation, throughput, and flight energy consumption.
+
+  # ------------------------------------------------------------------ Framework
+  - id: framework
+    title: "Framework"
+    blocks:
+      - type: text
+        text: |
+          We design and evaluate a framework that couples eVTOL flight trajectories and energy consumption with
+          traffic management and vertiport operations in a fast-time simulation. We call that framework eRAM.
+          The strategic conflict-management strategy controls when each flight may depart. Once airborne, each
+          eVTOL follows its route and the terminal arrival and departure procedure, with tactical maneuvers
+          applied to eligible conflicts. The resulting flight conditions determine power demand, integrated
+          over time to update battery state of charge (SoC). Remaining energy is then used to evaluate proposed
+          tactical maneuvers and to trigger landing priority when the reserve threshold is reached.
+      - type: figure
+        src: "/images/ram-energy/paper/fig1-framework_overview.png"
+        alt: "Block diagram of the eRAM simulation: flight requests, airspace design, and vertiport parameters feed strategic, terminal, tactical, power, and battery components updated each time step."
+        label: "Fig. 1"
+        caption: "eRAM Simulation Architecture. Flight trajectories, battery energy, terminal procedures, and vertiport resource availability are updated at each time step. Recorded quantities include completed flights, delays, separation violations, and arrival reserves. The TLOF variant additionally tracks touchdown and liftoff area occupancy."
+      - type: text
+        text: |
+          The simulation takes a set of flight requests, an airspace design, and vertiport operating parameters
+          as inputs. Each request specifies an origin, a destination, and a requested departure time. For each
+          flight awaiting departure, we first check whether the origin vertiport permits takeoff: the
+          availability of a final approach and takeoff area (FATO) and, if applicable, a touchdown and lift-off
+          area (TLOF), the required spacing between departures, and whether approaching traffic prevents
+          departure. When these conditions are satisfied, the selected strategic conflict-management algorithm
+          determines whether the flight may depart.
+
+          For airborne flights, the terminal procedure guides departures toward their routes and arrivals toward
+          their assigned holding positions. The tactical deconfliction algorithm evaluates predicted conflicts
+          and proposes maneuvers for encounters eligible for resolution. When enabled, a tactical energy reserve
+          check evaluates whether sufficient energy would remain to complete the flight with the required
+          reserve upon executing the tactical command. Terminal routing, holding, and tactical maneuvers thus
+          affect arrival reserves through the distance flown, time spent airborne, and power required along the
+          trajectory.
+
+  # ------------------------------------------------------------------ Power model
+  - id: power-model
+    title: "Full-Envelope eVTOL Power Model"
+    blocks:
+      - type: text
+        text: |
+          We propose a physics-based power model for a representative Joby S4-class tilt-rotor eVTOL. The power
+          model covers vertical takeoff, transition, wing-borne flight, descent, deceleration, and vertical
+          landing. Aerodynamic force balance determines the required rotor thrust, from which induced, axial,
+          and blade-profile power are calculated. Accounting for propulsion and battery losses then gives the
+          electrical power and energy consumed along the flight trajectory.
+      - type: heading
+        text: "Wing Lift, Drag, and Rotor Thrust"
+      - type: text
+        text: |
+          Wing lift and airframe drag follow the standard coefficient relations. We use an effective dynamic
+          pressure to represent the transition from vertical to forward flight:
+      - type: equation
+        latex: 'L_w=qSC_L, \qquad D=qS\left(C_{D,p}+k_iC_L^2\right), \qquad q=\frac{1}{2}\rho\left(V^2+w^2-w_n^2\right). \tag{1}'
+      - type: text
+        text: |
+          Here, $$L_w$$ is wing lift, $$D$$ is airframe drag, $$q$$ is the effective dynamic pressure, $$\rho$$
+          is air density, $$V$$ is horizontal airspeed, $$w$$ is vertical velocity, positive upward, and $$S$$
+          is wing reference area. The term $$w_n$$ removes the part of the vertical motion that meets the wing
+          broadside in rotor-borne flight. In wing-borne flight $$w_n$$ vanishes and $$q$$ is the dynamic
+          pressure of the total airspeed. The induced-drag factor is $$k_i=1/(\pi e\, AR)$$.
+
+          The parasite-drag coefficient accounts for the wing, tail, fuselage, landing gear, and rotor nacelles.
+          We represent changes in nacelle orientation and flap deployment by smoothly blending transition and
+          cruise drag coefficients with airspeed:
+      - type: equation
+        latex: 'C_{D,p} = c_D\left[(1-w_c)C_{D,p}^{\mathrm{tr}} + w_c C_{D,p}^{\mathrm{cr}}\right], \tag{2}'
+      - type: text
+        text: |
+          where $$w_c$$ is a smooth speed-dependent cruise weight between zero and one, and $$c_D$$ is the
+          parasite-drag calibration multiplier. We resolve the forces in earth axes, with $$x$$ horizontal along
+          the flight direction and $$z$$ upward. The flight-path angle is $$\gamma=\operatorname{atan2}(w,V)$$.
+          Lift acts normal to the velocity and drag opposes it, so the thrust components are
+      - type: equation
+        latex: 'T_x=\max\!\left(ma+D\cos\gamma+L_w\sin\gamma,\,0.15D\right), \qquad T_z=\max\!\left(W_e-L_w\cos\gamma+D\sin\gamma+D_v,\,0\right). \tag{3}'
+      - type: text
+        text: |
+          Here, $$m$$ is aircraft mass, $$a$$ is the prescribed horizontal acceleration, and
+          $$W_e=n\,mg\,(1+0.06\,w_h)$$ is the weight to be supported, including the load factor
+          $$n=1/\cos\phi$$ at bank angle $$\phi$$ and the rotor download on the wing in rotor-borne flight. Wing
+          lift is limited by $$C_{L,\max}$$ and does not exceed $$W_e\cos\gamma$$. With $$w_n=(1-\chi)w$$, where
+          $$\chi$$ is the hover-to-cruise blend variable, the signed vertical-drag term is
+      - type: equation
+        latex: 'D_v=\frac{1}{2}\rho\,w_n\lvert w_n\rvert\,S\,C_{D,v}, \qquad C_{D,v}=1.35. \tag{4}'
+      - type: text
+        text: |
+          It opposes vertical motion, increasing the required upward thrust in climb and reducing it in descent.
+          Combining the components gives the total thrust and its angle from the horizontal:
+      - type: equation
+        latex: 'T=\sqrt{T_x^2+T_z^2}, \qquad \theta=\operatorname{atan2}(T_z,T_x). \tag{5}'
+      - type: text
+        text: |
+          Nacelle tilt affects the parasite drag, which changes the required thrust. We therefore update drag,
+          thrust, and tilt by damped fixed-point iteration until the tilt angle changes by less than
+          $$10^{-4}$$ rad.
+      - type: heading
+        text: "Rotor Inflow and Power"
+      - type: text
+        text: |
+          The rotor tilt angle sets how forward and vertical aircraft motion contribute to airflow along the
+          thrust axis and within the disk plane:
+      - type: equation
+        latex: 'V_{\parallel}=V\cos\theta+w\sin\theta, \qquad V_{\perp}=\left\lvert V\sin\theta-w\cos\theta\right\rvert. \tag{6}'
+      - type: text
+        text: |
+          Assuming equal thrust across the rotors, we estimate the induced velocity $$v_i$$ using momentum theory
+          with
+      - type: equation
+        latex: 'v_i= \frac{T_r}{2\rho A_r \sqrt{V_{\perp}^{2}+(V_{\parallel}+v_i)^2}}, \qquad T_r=\frac{T}{N}, \tag{7}'
+      - type: text
+        text: |
+          where $$N$$ is the number of rotors and $$A_r=\pi R^2$$ is the disk area of a rotor with radius
+          $$R$$. Because $$v_i$$ appears on both sides, this relation is solved iteratively. The required thrust,
+          induced velocity, and axial airflow then determine the induced and axial power contributions:
+      - type: equation
+        latex: 'P_{\mathrm{ind}}=\kappa T v_i, \qquad P_{\mathrm{ax}}=\frac{T V_{\parallel}}{\eta_p}. \tag{8}'
+      - type: text
+        text: |
+          Here, $$\kappa$$ is an induced-power correction factor and $$\eta_p$$ is a propulsive-efficiency factor
+          that varies with advance ratio. Following the blade-element basis for profile power, we represent its
+          dependence on rotor speed, blade loading, and in-plane airflow as
+      - type: equation
+        latex: 'P_{\mathrm{prof}} = N\frac{\sigma C_{d,\mathrm{eff}}}{8} \left(1+k_{\mu}\mu^2\right) \rho A_r(\Omega R)^3, \tag{9}'
+      - type: equation
+        latex: 'C_{d,\mathrm{eff}} = C_{d,0} \left[1+k_L\left(\frac{C_T}{\sigma}\right)^2\right], \qquad C_T=\frac{T_r}{\rho A_r(\Omega R)^2}, \qquad \mu=\frac{V_{\perp}}{\Omega R}. \tag{10}'
+      - type: text
+        text: |
+          where $$\sigma$$ is rotor solidity and $$\Omega$$ is rotor angular speed. We define a smooth rotor-speed
+          schedule that decreases from hover to cruise. The three power contributions are then combined to
+          calculate total shaft power, and shaft power is converted into electrical power, accounting for motor
+          and controller losses and auxiliary equipment:
+      - type: equation
+        latex: 'P_{\mathrm{shaft}} = \frac{P_{\mathrm{ind}} + P_{\mathrm{ax}}+P_{\mathrm{prof}}}{\eta_{\mathrm{mech}}}, \tag{11}'
+      - type: equation
+        latex: 'P_{\mathrm{load}} = \frac{P_{\mathrm{shaft}}}{\eta_{\mathrm{motor}}\eta_{\mathrm{controller}}} + P_{\mathrm{aux}}. \tag{12}'
+      - type: heading
+        text: "Battery Model and Energy"
+      - type: text
+        text: |
+          Delivering this load produces additional losses within the battery. We represent these losses using an
+          SoC-dependent open-circuit voltage and a constant internal resistance:
+      - type: equation
+        latex: 'P_{\mathrm{load}} = (V_{\mathrm{oc}}-IR_b)I, \qquad P_{\mathrm{battery}} = V_{\mathrm{oc}}I. \tag{13}'
+      - type: text
+        text: |
+          We adopt $$V_{\mathrm{oc}}(s)=800(0.94+0.14s)$$ V and $$R_b=0.045~\Omega$$, where $$s$$ is the
+          remaining fraction of usable battery energy. Battery power is integrated over time to update SoC:
+      - type: equation
+        latex: 's_{k+1} = s_k - \frac{P_{\mathrm{battery},k}\Delta t}{E_{\mathrm{usable}}}. \tag{14}'
+      - type: figure
+        src: "/images/ram-energy/paper/fig2-power.png"
+        alt: "Power contributions versus airspeed in level flight, and the power history of a complete THA to MBT flight with departure and arrival expanded."
+        width: 860
+        label: "Fig. 2"
+        caption: "Power predictions for the calibrated reference aircraft. (a) Power contributions during steady level flight at 600 m altitude, 2403 kg mass, and SoC 0.6, including the mechanical-efficiency correction. (b) Power history for an unimpeded 61.8 km THA–MBT flight with initial SoC 0.90 and no wind. Panels (c) and (d) expand departure and arrival. This illustrative flight uses the reference battery and a 1 s time step, without the coordinated terminal procedure, and consumes 58.01 kWh."
+      - type: text
+        text: |
+          To examine traffic management over longer regional missions, we adopt a prospective battery with
+          higher cell-specific energy. We select 450 Wh/kg at cell level. At unchanged cell mass and
+          cell-to-pack mass ratio, this increases nominal battery energy from 198 to 309.4 kWh and usable energy
+          from 168.3 to 263.0 kWh. Vehicle mass, aerodynamics, propulsion parameters, and maximum battery power
+          remain fixed. We select a reserve of 20 minutes of cruise, motivated by VFR reserve provisions. At the
+          modeled cruise battery power of 149.0 kW, this requires 49.7 kWh above the 10% floor, giving a reserve
+          threshold of SoC 0.289. With this reserve and full payload, the scenario aircraft reaches 211 km from
+          90% charge.
+
+  # ------------------------------------------------------------------ Terminal operations
+  - id: terminal
+    title: "Vertiport and Terminal Operations"
+    blocks:
+      - type: split
+        side: right
+        text: |
+          The terminal arrival and departure procedure coordinates arrival entry, holding, final approach, and
+          departure routing near each vertiport. We refer to this combined set of rules as the terminal
+          procedure. Waiting before takeoff contributes to ground delay, while terminal routing and waiting to
+          land consume additional battery energy.
+
+          An initial approach fix (IAF) lies 4 km from each vertiport and is crossed at 160 m above ground level
+          (AGL). Both FATOs use the same final approach course, so approaching eVTOLs follow one another along
+          this course. Each holding eVTOL is assigned a position that moves around the pattern at the prescribed
+          holding speed. Eleven positions are distributed around each holding flight level, approximately
+          904 m apart along the flight path. The primary holding level is at 300 m AGL; an overflow level at
+          437 m is used when an arrival cannot be assigned a reachable position on the lower level.
+
+          Departures initially fly perpendicular to the final approach course, away from the holding pattern.
+          Takeoff is allowed only when the departure is predicted to clear the 1.5 km proximity region before an
+          approaching eVTOL enters it. Reaching the reserve threshold while holding on the lower flight level
+          triggers landing priority.
+        figure:
+          src: "/images/ram-energy/paper/fig6-procedure.png"
+          alt: "Plan view and vertical profile of the terminal procedure: arrival path into the holding pattern, IAF, final approach, and departure path."
+          label: "Fig. 6"
+          caption: "Coordinated terminal arrival and departure procedure, shown in (a) plan view and (b) vertical profile. Arrivals join the holding pattern before proceeding to the shared final approach course via the IAF, while departures initially fly away from the pattern. Markers 1–5 trace the arrival stages, and marker 6 identifies the departure path. A and O denote entry points on the inbound and outbound holding legs, respectively. Filled and open circles indicate occupied and available holding positions. All altitudes are above ground level."
+      - type: text
+        text: |
+          An ordinary arrival requires an available FATO and parking gate before beginning its approach. Its
+          assigned FATO remains unavailable throughout the approach and for a prescribed time interval after
+          touchdown. A departure occupies its assigned FATO for a prescribed interval after takeoff. Another
+          vertiport configuration uses TLOFs as an additional resource, which we call the TLOF variant.
+      - type: figure
+        src: "/images/ram-energy/paper/fig7-vertiport_operations_placeholder.png"
+        alt: "Flight profile from origin to destination and the order of FATO, TLOF, and parking-gate use for arrivals and departures in the default and TLOF configurations."
+        width: 900
+        label: "Fig. 7"
+        caption: "Flight profile and vertiport resource use. (a) Arrivals and departures make their assigned FATO unavailable for the modeled occupancy intervals. (b) The TLOF variant retains arrival FATO occupancy but assigns departures only a TLOF occupancy interval. Arrivals also require a free TLOF. Arrows indicate the order of resource use. Both configurations retain the coordinated terminal procedure and prohibit priority arrivals from sharing an occupied FATO."
+
+  # ------------------------------------------------------------------ Strategic
+  - id: strategic
+    title: "Strategic Conflict Management"
+    blocks:
+      - type: text
+        text: |
+          Strategic conflict management determines when a requested flight may depart after the origin vertiport
+          permits takeoff. State-based departure release (SDR) checks current traffic and destination occupancy.
+          Capacity-derived ration-by-schedule (CD-RBS) assigns destination arrival times from an estimated
+          vertiport resource capacity. Intersection ETA reservation (IER) is a variant of SDR that adds
+          time-spacing constraints at shared route locations.
+      - type: figure
+        src: "/images/ram-energy/paper/fig3-strategic_deconfliction_algo.png"
+        alt: "Flowcharts of the three strategic departure checks: SDR, CD-RBS, and IER."
+        label: "Fig. 3"
+        caption: "Strategic departure checks. SDR evaluates destination occupancy and traffic limits. CD-RBS assigns destination arrival times and derives departure times. IER supplements SDR with passage-time constraints at shared route locations. Every strategy also requires permission to depart from the origin vertiport."
+      - type: text
+        text: |
+          SDR counts occupied parking gates together with eVTOLs already airborne toward the destination, and
+          delays departure when this count reaches a prescribed capacity threshold. CD-RBS instead assigns each
+          flight a nominal arrival time at its destination. The interval between successive arrival times is
+          calculated from the estimated acceptance rates of the FATOs, parking gates, and chargers:
+      - type: equation
+        latex: '\Delta t_{\mathrm{RBS}} = \frac{\lambda}{\min(\mu_{\mathrm{FATO}}, \mu_{\mathrm{gate}}, \mu_{\mathrm{charger}})} + \tau_u. \tag{15}'
+      - type: text
+        text: |
+          Here, $$\lambda$$ is a dimensionless spacing multiplier and $$\tau_u$$ is an optional timing allowance.
+          Gate occupancy is the limiting resource, and with $$\lambda=1.3$$ the arrival-slot interval is 275 s
+          and 259 s, about 13 and 14 arrivals per hour at each vertiport. These rates describe vertiport
+          resources and do not include the arrival rate imposed by the shared final approach course and
+          holding-release rules. The controlled departure time (CTD) is the assigned arrival time minus the
+          estimated flight time.
+
+          IER adds predicted passage-time constraints to the SDR checks. Departure is allowed only when the
+          scheduled times at shared locations are sufficiently separated from those already assigned to released
+          flights. At an intersection and at a merge, the required time spacings are
+      - type: equation
+        latex: '\Delta t_{\mathrm{cross}} = \frac{S}{v\cos(\psi/2)}+b, \tag{16}'
+      - type: equation
+        latex: '\Delta t_{\mathrm{merge}}=\frac{S}{v}+b, \tag{17}'
+      - type: text
+        text: |
+          where $$S$$ is the lateral separation threshold, $$v$$ is the common nominal speed used in the timing
+          calculation, $$\psi$$ is the angle between the tracks, and $$b$$ is an additional time buffer. Overall,
+          these strategies constrain departure times but do not guarantee separation and collision-free flight
+          throughout.
+
+  # ------------------------------------------------------------------ Tactical
+  - id: tactical
+    title: "Automated Tactical Separation Advisories"
+    blocks:
+      - type: figure
+        src: "/images/ram-energy/paper/fig4-rightOfWay_mvp.png"
+        alt: "MVP resolution geometry and right-of-way rules for crossing, overtaking, vertical, and head-on encounters."
+        label: "Fig. 4"
+        caption: "MVP tactical commands and right-of-way rules. Aircraft performance limits and the tactical energy reserve check constrain proposed maneuvers. Both eligible eVTOLs may maneuver after the right-of-way grace period. eVTOLs in protected portions of the terminal procedure retain their prescribed paths, while other eligible traffic gives way."
+      - type: text
+        text: |
+          We use the modified voltage potential (MVP) method, combined with encounter-based priority rules and
+          aircraft performance limits. MVP uses the relative positions and velocities of two eVTOLs to predict
+          their closest point of approach (CPA). If their predicted separation is insufficient, it calculates a
+          velocity change intended to increase the distance between them. In this study, tactical maneuvers
+          change heading and speed.
+
+          Right-of-way rules determine which eVTOL initially maneuvers. The crossing and overtaking priorities
+          follow the conventional principles in 14 CFR §91.113. The eVTOL with priority initially maintains its
+          course; if the conflict persists for 3 s after tactical intervention begins, it may also be directed to
+          maneuver. The detector extrapolates the current aircraft velocities up to 180 s ahead, and a detected
+          conflict becomes eligible for a tactical resolution when the predicted time to CPA is 60 s or less.
+          eVTOLs in holding, on final approach, on the holding-entry join leg, or within the last 3 km before
+          that join leg retain their prescribed paths.
+
+          Before an eligible maneuver is executed, a tactical energy reserve check can estimate whether
+          sufficient energy would remain to finish the flight with the required reserve. If the combined heading
+          and speed change fails this check, the algorithm retries the heading change at the current speed. The
+          maneuver is rejected only if this alternative also fails the reserve check.
+
+  # ------------------------------------------------------------------ Experimental design
+  - id: experiments
+    title: "Experimental Design"
+    blocks:
+      - type: text
+        text: |
+          The study uses the same ten Tennessee vertiports under two airspace designs. The point-to-point design
+          connects origins and destinations through direct tracks. The structured-route design connects them
+          through predefined routes and intermediate navigation fixes. An origin–destination pair is included
+          when the modeled energy required for an unimpeded flight plus the energy remaining at the reserve
+          threshold does not exceed 90% of usable battery energy.
+      - type: figure
+        src: "/images/ram-energy/paper/fig5-airspace_designs_placeholder.png"
+        alt: "Maps of the ten Tennessee vertiports with point-to-point connections and structured routes."
+        width: 900
+        label: "Fig. 5"
+        caption: "Airspace designs for the ten Tennessee vertiports. (a) The point-to-point design admits 50 ordered origin–destination pairs, forming 25 two-way connections. (b) The structured-route design admits 33 ordered pairs. Dark segments carry feasible routes, thicker segments indicate the higher cruise tier, and faint segments are unused by feasible pairs. Feasibility uses the increased-energy battery and includes terminal-procedure energy and the cruise reserve."
+      - type: table
+        label: "Table 1"
+        wide: true
+        caption: "Operating conditions for the coordinated terminal procedure and increased-energy battery scenario. The simplified reference retains vertiport resource checks but omits the coordinated terminal rules."
+        headers: ["Parameter", "Setting"]
+        rows:
+          - ["Airspace designs", "Point-to-point and structured routes over the same ten vertiports"]
+          - ["Feasible ordered origin–destination pairs", "50 point-to-point; 33 structured routes (50 and 36 without the terminal procedure)"]
+          - ["FATOs", "Two per vertiport"]
+          - ["Departure FATO occupancy", "150 s after takeoff in the default case"]
+          - ["Ordinary arrival FATO occupancy", "From approach clearance until 150 s after touchdown"]
+          - ["TLOF variant", "Six TLOFs per vertiport; 45 s occupancy per arrival or departure"]
+          - ["Parking gates and chargers", "Eight gates per vertiport, each with a 300 kW charger"]
+          - ["Fleet", "Unconstrained aircraft availability; no empty repositioning flights"]
+          - ["Scenario battery", "309.4 kWh nominal and 263.0 kWh usable energy; 450 Wh/kg cells at unchanged pack and vehicle mass; reference-pack maximum power"]
+          - ["Reserve threshold", "SoC 0.289, comprising 20 minutes of cruise battery energy above the 10% floor"]
+          - ["Initial departure charge sample", "Normal distribution with mean value 90% and standard deviation four percentage points, limited to 55–98%"]
+          - ["Adjusted departure charge", "At least planned flight energy plus reserve plus five percentage points; capped at 99%"]
+          - ["Terminal procedure", "Initial approach fix at 4 km and 160 m AGL; holding at 300 m with a 437 m overflow level; 11 slots per level"]
+          - ["CD-RBS slot-spacing multiplier", "$$\\lambda=1.3$$"]
+          - ["Tactical algorithm", "Right-of-way MVP"]
+          - ["Separation thresholds", "600 m lateral and 137 m vertical"]
+          - ["Ground-delay cancellation threshold", "30 min; cancellation applies when the origin permits takeoff but the strategic algorithm delays departure"]
+          - ["Demand generation", "Poisson request times; uniform sampling of feasible ordered origin–destination pairs"]
+          - ["Simulation duration", "Six hours of generated demand plus one hour for completion"]
+          - ["Time step", "4 s"]
+          - ["Simulated runs", "Ten per condition, using seeds 5–14"]
+      - type: text
+        text: |
+          Flight requests are generated over six hours using a homogeneous Poisson process. At a demand rate of
+          $$r$$ flights/h, the time between consecutive requests is sampled from an exponential distribution with
+          mean $$3600/r$$ seconds. Each request receives an origin–destination pair sampled uniformly from the
+          feasible ordered pairs for the selected airspace design. Ten sets of flight requests are generated for
+          each airspace design and demand rate. Table 2 lists the five experiments.
+      - type: table
+        label: "Table 2"
+        wide: true
+        caption: "Experiment configurations. Each case uses both airspace designs and ten simulation seeds (5–14). Strategy and tactical-check comparisons retain the same flight requests for each seed. The reference and coordinated-procedure configurations use different feasible connections, so their requests are not identical."
+        headers: ["Experiment", "Strategic strategy", "Demand rate [flights/h]", "Settings"]
+        rows:
+          - ["Demand sweep", "CD-RBS", "12, 24, 40, 60, 90, 130, 180", "With and without the terminal procedure; default departure FATO occupancy"]
+          - ["Terminal procedure", "SDR, CD-RBS, IER", "130", "With and without the extended terminal procedure"]
+          - ["Strategic conflict management", "SDR, CD-RBS, IER", "130", "Terminal procedure and default vertiport rules"]
+          - ["Vertiport operating-rule sensitivity", "SDR, CD-RBS, IER", "130", "Terminal procedure; departure FATO occupancy of 150, 90, 60, or 30 s; separate TLOF variant"]
+          - ["Tactical maneuver energy reserve check", "CD-RBS", "90, 130, 180", "Check enabled or disabled with the terminal procedure and default vertiport operational rules"]
+      - type: video
+        src: "/images/ram-energy/tigar_tour.mp4"
+        poster: "/images/ram-energy/tigar_tour.jpg"
+        width: 880
+        alt: "Recording of the situation display: the Tennessee network with live traffic, then close-ups of the terminal procedure at two vertiports."
+        caption: "Situation display. Ten vertiports at 130 flights/h; 60× real time over the network, 30× at the vertiports."
+
+  # ------------------------------------------------------------------ Results
+  - id: results
+    title: "Results"
+    blocks:
+      - type: heading
+        text: "Effects of Coordinated Terminal Arrivals and Departures"
+      - type: figure
+        src: "/images/ram-energy/paper/fig8-proc_tradeoff.png"
+        alt: "Bar charts of LoS pairs within and beyond 4 km, demand served, and arrivals below reserve for the reference and the coordinated procedure."
+        width: 860
+        label: "Fig. 8"
+        caption: "Simplified reference and coordinated terminal procedure at 130 flights/h. Panels show LoS pairs per simulated run: (a) within and (b) beyond 4 km of the nearest vertiport, (c) demand served, and (d) arrivals below reserve as a percentage of served arrivals. Hatched bars show the reference, which retains vertiport resource checks but omits coordinated terminal flight paths and spacing rules. Solid bars show the coordinated procedure. Orange denotes the point-to-point design and blue the structured-route design. Bars show mean values across ten simulated runs, with error bars of one standard deviation."
+      - type: text
+        text: |
+          Coordinated terminal arrivals and departures substantially reduce separation violations within 4 km
+          of a vertiport. This reduction occurs with all three strategic conflict-management strategies in both
+          airspace designs. Its effects on demand served and arrival reserves, however, depend on the strategic
+          method. With the point-to-point design, no separation violations are recorded within 4 km when the
+          coordinated procedure is used. For CD-RBS, this improvement occurs alongside a reduction in demand
+          served from 74.2% to 63.3% and an increase in below-reserve arrivals from 0.1% to 2.7%. SDR and IER
+          continue to serve about 28% of requests, with fewer than 1% of served arrivals below reserve.
+
+          With structured routes, the terminal procedure also reduces close-in separation violations, leaving
+          about 0.1–0.4 LoS pairs per simulated run. CD-RBS serves less demand than in the reference
+          configuration, while its below-reserve share increases from 0.5% to 2.9%. Coordinating terminal
+          arrivals and departures therefore does not produce a uniform reduction in conflicts throughout the
+          airspace.
+      - type: heading
+        text: "Throughput and Delay under Increasing Demand"
+      - type: figure
+        src: "/images/ram-energy/paper/fig9-vhatt_demand.png"
+        alt: "Line charts of throughput, LoS pairs, and ground delay versus demand rate for CD-RBS."
+        label: "Fig. 9"
+        caption: "CD-RBS performance as demand increases with the coordinated terminal procedure. Panels show (a) throughput, (b) distinct LoS pairs per simulated run, and (c) ground delay per demand flight. Lines show mean values across ten simulated runs, and shaded bands show one standard deviation above and below them. Orange denotes the point-to-point design and blue the structured-route design."
+      - type: text
+        text: |
+          Increasing demand eventually produces longer ground delays without increasing throughput. With the
+          point-to-point design, throughput levels off at 81.8 and 81.6 flights/h for demand rates of 90 and
+          130 flights/h, while ground delay increases from 9.3 to 18.5 min per demand flight. At 180 flights/h
+          demand, throughput falls to 51.8 flights/h. With structured routes, the highest throughput among the
+          tested rates is 78.1 flights/h at 90 flights/h demand. LoS counts also decline at the highest demand
+          rate; however, fewer flights reach their destinations, so lower absolute conflict counts do not, by
+          themselves, demonstrate improved separation.
+      - type: heading
+        text: "Effects of Strategic Conflict Management"
+      - type: figure
+        src: "/images/ram-energy/paper/fig10-vhatt_strategic.png"
+        alt: "Bar charts comparing SDR, CD-RBS, and IER on demand served, LoS pairs, tactical commands, and ground delay."
+        label: "Fig. 10"
+        caption: "Strategic conflict-management comparison at 130 flights/h with the coordinated terminal procedure. Panels show (a) demand served, (b) distinct LoS pairs, (c) tactical commands, and (d) ground delay. Counts are per simulated run, and delay is per demand flight. Bars show mean values across ten simulated runs, with error bars of one standard deviation. Orange denotes the point-to-point design and blue the structured-route design."
+      - type: table
+        label: "Table 3"
+        wide: true
+        caption: "Strategic conflict-management comparison at 130 flights/h. Entries give mean values ± standard deviation across ten simulated runs. Delay and holding are averaged over all demand flights. Below-reserve percentages include only arrivals at the intended destination. Counts are per simulated run. Within each design, bold identifies the highest demand served and the lowest strategic delay, holding, LoS count, and below-reserve percentage."
+        groups:
+          - text: ""
+          - text: "Point-to-point"
+            span: 3
+          - text: "Structured routes"
+            span: 3
+        headers: ["", "SDR", "CD-RBS", "IER", "SDR", "CD-RBS", "IER"]
+        rows:
+          - ["Demand served [%]", "27.5 <small>±1.2</small>", "**63.3** <small>±5.6</small>", "27.7 <small>±1.1</small>", "32.2 <small>±1.3</small>", "**50.0** <small>±6.0</small>", "32.4 <small>±1.4</small>"]
+          - ["Cancelled on ground [%]", "71.8 <small>±1.2</small>", "36.4 <small>±5.6</small>", "71.5 <small>±1.0</small>", "67.3 <small>±1.5</small>", "49.7 <small>±6.1</small>", "67.1 <small>±1.6</small>"]
+          - ["Strategic delay [min/demand flight]", "23.7 <small>±0.2</small>", "**9.8** <small>±1.3</small>", "23.5 <small>±0.2</small>", "21.4 <small>±0.4</small>", "**13.1** <small>±1.7</small>", "21.3 <small>±0.4</small>"]
+          - ["Holding [min/demand flight]", "**0.2** <small>±0.0</small>", "1.5 <small>±0.2</small>", "**0.2** <small>±0.0</small>", "**0.4** <small>±0.1</small>", "1.3 <small>±0.3</small>", "**0.4** <small>±0.0</small>"]
+          - ["LoS pairs per simulated run", "**0.4** <small>±0.5</small>", "3.3 <small>±1.6</small>", "0.5 <small>±0.7</small>", "2.5 <small>±1.5</small>", "9.4 <small>±2.7</small>", "**2.4** <small>±1.1</small>"]
+          - ["LoS pairs beyond 4 km per simulated run", "**0.4** <small>±0.5</small>", "3.3 <small>±1.6</small>", "0.5 <small>±0.7</small>", "2.4 <small>±1.6</small>", "9.0 <small>±2.8</small>", "**2.3** <small>±1.0</small>"]
+          - ["Arrivals below reserve [%]", "**0.1** <small>±0.2</small>", "2.7 <small>±0.9</small>", "0.2 <small>±0.3</small>", "0.5 <small>±0.6</small>", "2.9 <small>±1.2</small>", "**0.4** <small>±0.4</small>"]
+          - ["Flights reaching reserve while holding", "0.1 <small>±0.3</small>", "6.6 <small>±3.4</small>", "0.1 <small>±0.3</small>", "0.6 <small>±1.2</small>", "5.6 <small>±3.0</small>", "0.3 <small>±0.5</small>"]
+          - ["Arrivals with &lt;5 min holding endurance remaining", "0.7 <small>±0.8</small>", "16.0 <small>±5.0</small>", "0.7 <small>±0.6</small>", "1.7 <small>±1.6</small>", "13.5 <small>±4.7</small>", "1.1 <small>±1.2</small>"]
+      - type: text
+        text: |
+          CD-RBS serves more demand with less ground delay, but produces more airborne holding and separation
+          violations. SDR and IER limit these airborne effects while leaving a much larger fraction of requests
+          unserved. With the point-to-point design, CD-RBS serves 63.3% of demand, compared with about 28% for
+          SDR and IER; its holding time averages 1.5 min per demand flight, compared with 0.2 min for the other
+          two methods. SDR and IER cancel about 67–72% of requests on the ground. IER remains close to SDR despite
+          its additional passage-time constraints at intersections and merging locations.
+      - type: heading
+        text: "Spatial and Flight-Phase Distribution of Separation Violations"
+      - type: figure
+        src: "/images/ram-energy/paper/fig11-where_vhatt.png"
+        alt: "Bar charts of LoS observations by flight phase, by distance from the nearest vertiport, and by vertiport."
+        label: "Fig. 11"
+        caption: "Location and flight phases of LoS pairs with CD-RBS at 130 flights/h. Panel (a) counts each eVTOL separately, giving two phase observations per pair. Panels (b) and (c) count each pair once by distance from and identity of the nearest vertiport. Descent includes routing toward terminal entry points. Bars show mean values across ten simulated runs, with error bars of one standard deviation. Orange denotes the point-to-point design and blue the structured-route design."
+      - type: text
+        text: |
+          Most remaining LoS pairs with CD-RBS occur beyond the 4 km final approach boundary: about 94% occur
+          4–20 km from the nearest vertiport with the point-to-point design, compared with 86% with structured
+          routes. With the point-to-point design, descent contributes the largest number of observations,
+          followed by cruise. With structured routes, cruise and descent contribute similar numbers of
+          observations. Holding contributes only 0.1 observations per simulated run in either design, and no
+          approach-phase observations are recorded.
+      - type: heading
+        text: "Arrival Reserve Margins"
+      - type: figure
+        src: "/images/ram-energy/paper/fig12-reserve_port_vhatt_all.png"
+        alt: "Per-destination median reserve margins and below-reserve percentages for SDR, CD-RBS, and IER."
+        width: 860
+        label: "Fig. 12"
+        caption: "Arrival reserves by destination at 130 flights/h. Rows compare SDR, CD-RBS, and IER. Left panels average the median reserve margins calculated separately in each simulated run. Reserve margin is arrival state of charge minus the reserve threshold, in percentage points (pp) of usable battery energy. The dashed line marks the reserve threshold, equivalent to zero margin. Right panels show the percentage of arrivals at the intended destination below reserve. Bars show mean values across ten simulated runs, with error bars of one standard deviation. Orange denotes the point-to-point design and blue the structured-route design."
+      - type: text
+        text: |
+          With the point-to-point design and CD-RBS, CHA has the largest below-reserve share, followed by RZR and
+          DKX. These destinations combine relatively long inbound flights with longer holding time per served
+          arrival. A positive median does not establish that all flights arrive with the required reserve: CHA
+          records 11.0% below-reserve arrivals despite a positive median margin. With structured routes, THA
+          arrivals hold longer than DKX arrivals, 5.1 min compared with 3.1 min, but arrive over shorter inbound
+          routes, and THA records fewer below-reserve arrivals, 3.2% compared with 10.1%.
+      - type: heading
+        text: "Sensitivity to Vertiport Operating Rules"
+      - type: table
+        label: "Table 4"
+        wide: true
+        caption: "Effect of departure FATO occupancy and TLOF use at 130 flights/h. Entries give mean values ± standard deviation across ten simulated runs. Holding is per demand flight, and below-reserve percentages include arrivals at the intended destination. Counts are per simulated run. Bold identifies the highest demand served and the lowest holding, below-reserve percentage, and LoS count in each row."
+        groups:
+          - text: ""
+          - text: "Departure FATO occupancy"
+            span: 4
+          - text: "TLOF"
+        headers: ["", "150 s", "90 s", "60 s", "30 s", "variant"]
+        rows:
+          - ["*Point-to-point*"]
+          - ["CD-RBS: demand served [%]", "63.3 <small>±5.6</small>", "64.6 <small>±5.9</small>", "64.7 <small>±5.9</small>", "**65.2** <small>±5.9</small>", "65.1 <small>±6.1</small>"]
+          - ["CD-RBS: holding [min/demand flight]", "1.5 <small>±0.2</small>", "1.2 <small>±0.2</small>", "1.1 <small>±0.2</small>", "1.0 <small>±0.1</small>", "**0.9** <small>±0.1</small>"]
+          - ["CD-RBS: arrivals below reserve [%]", "2.7 <small>±0.9</small>", "1.6 <small>±0.8</small>", "1.1 <small>±0.6</small>", "1.1 <small>±0.7</small>", "**0.8** <small>±0.6</small>"]
+          - ["CD-RBS: flights reaching reserve while holding", "6.6 <small>±3.4</small>", "4.4 <small>±3.3</small>", "2.3 <small>±1.8</small>", "2.4 <small>±2.2</small>", "1.6 <small>±1.4</small>"]
+          - ["CD-RBS: LoS pairs per simulated run", "3.3 <small>±1.6</small>", "**2.8** <small>±1.2</small>", "3.4 <small>±1.9</small>", "4.2 <small>±2.1</small>", "3.8 <small>±1.2</small>"]
+          - ["SDR: LoS pairs per simulated run", "**0.4** <small>±0.5</small>", "0.7 <small>±0.6</small>", "0.9 <small>±0.5</small>", "0.6 <small>±0.7</small>", "0.5 <small>±0.5</small>"]
+          - ["IER: LoS pairs per simulated run", "**0.5** <small>±0.7</small>", "0.6 <small>±0.7</small>", "**0.5** <small>±0.7</small>", "0.8 <small>±1.0</small>", "0.8 <small>±0.7</small>"]
+          - ["*Structured routes*"]
+          - ["CD-RBS: demand served [%]", "50.0 <small>±6.0</small>", "50.8 <small>±6.0</small>", "50.8 <small>±6.1</small>", "51.0 <small>±6.2</small>", "**51.2** <small>±6.4</small>"]
+          - ["CD-RBS: holding [min/demand flight]", "1.3 <small>±0.3</small>", "1.2 <small>±0.2</small>", "1.1 <small>±0.2</small>", "**1.0** <small>±0.2</small>", "**1.0** <small>±0.2</small>"]
+          - ["CD-RBS: arrivals below reserve [%]", "2.9 <small>±1.2</small>", "2.1 <small>±0.6</small>", "2.3 <small>±0.9</small>", "**1.9** <small>±0.8</small>", "2.0 <small>±0.6</small>"]
+          - ["CD-RBS: flights reaching reserve while holding", "5.6 <small>±3.0</small>", "4.0 <small>±3.0</small>", "5.4 <small>±3.5</small>", "4.0 <small>±1.8</small>", "3.9 <small>±2.2</small>"]
+          - ["CD-RBS: LoS pairs per simulated run", "9.4 <small>±2.7</small>", "10.1 <small>±3.5</small>", "10.3 <small>±2.7</small>", "**9.3** <small>±3.1</small>", "11.2 <small>±3.9</small>"]
+          - ["SDR: LoS pairs per simulated run", "2.5 <small>±1.5</small>", "**2.1** <small>±1.3</small>", "2.7 <small>±2.0</small>", "3.4 <small>±2.5</small>", "3.4 <small>±2.2</small>"]
+          - ["IER: LoS pairs per simulated run", "2.4 <small>±1.1</small>", "**2.0** <small>±1.3</small>", "2.7 <small>±2.4</small>", "2.4 <small>±1.7</small>", "2.9 <small>±1.5</small>"]
+      - type: text
+        text: |
+          Shortening departure FATO occupancy duration primarily reduces holding and below-reserve arrivals.
+          With the point-to-point design and CD-RBS, reducing occupancy from 150 to 60 s lowers holding from 1.5
+          to 1.1 min per demand flight and below-reserve arrivals from 2.7% to 1.1%. Demand served changes more
+          modestly, from 63.3% to 64.7%. The TLOF variant produces still lower holding and below-reserve shares,
+          but also changes arrival resource requirements, so its effects cannot be attributed solely to removing
+          departure FATO occupancy.
+      - type: heading
+        text: "Effect of the Tactical Energy Reserve Check"
+      - type: figure
+        src: "/images/ram-energy/paper/fig13-energy_ablation.png"
+        alt: "Bar charts of the disabled-minus-enabled differences in reserve-reaching flights, below-reserve arrivals, and demand served."
+        label: "Fig. 13"
+        caption: "Effect of disabling the tactical energy reserve check with CD-RBS and the coordinated terminal procedure. Each pair uses identical flight requests, with the check disabled in one simulated run and enabled in the other. Differences are calculated as disabled minus enabled. Panels show (a) flights reaching reserve while holding per simulated run, (b) arrivals below reserve, and (c) demand served. Percentage differences are in percentage points (pp). Bars show mean values across ten pairs of simulated runs, with error bars of one standard deviation."
+      - type: table
+        label: "Table 5"
+        wide: true
+        caption: "Changes when the tactical energy reserve check is disabled with CD-RBS. Entries give mean values ± standard deviation of disabled-minus-enabled differences across ten pairs of simulated runs."
+        headers: ["Airspace design", "Demand rate [flights/h]", "Reserve-reaching flights", "Below reserve [pp]", "Demand served [pp]"]
+        rows:
+          - ["Point-to-point", "90", "+0.00 <small>±0.00</small>", "+0.00 <small>±0.00</small>", "+0.00 <small>±0.00</small>"]
+          - ["", "130", "+0.00 <small>±0.00</small>", "+0.00 <small>±0.00</small>", "+0.00 <small>±0.00</small>"]
+          - ["", "180", "+0.00 <small>±0.00</small>", "+0.00 <small>±0.00</small>", "+0.00 <small>±0.00</small>"]
+          - ["Structured routes", "90", "−0.10 <small>±0.30</small>", "−0.03 <small>±0.09</small>", "−0.16 <small>±0.48</small>"]
+          - ["", "130", "−0.10 <small>±0.30</small>", "−0.10 <small>±0.20</small>", "−0.04 <small>±0.11</small>"]
+          - ["", "180", "+0.00 <small>±0.00</small>", "−0.10 <small>±0.31</small>", "−0.01 <small>±0.03</small>"]
+      - type: text
+        text: |
+          The tactical energy reserve check has little effect on aggregate arrival reserves in the tested
+          scenarios. With the point-to-point design, disabling the check leaves demand served and the reported
+          reserve measures unchanged at all three tested demand rates. The check nevertheless rejects some
+          proposed tactical maneuvers: across 30 structured-route simulated runs, it rejects 12 commands. The
+          tactical energy reserve check therefore influences individual tactical decisions without materially
+          changing the reported arrival reserve measures.
+
+  # ------------------------------------------------------------------ Discussion
+  - id: discussion
+    title: "Discussion and Limitations"
+    blocks:
+      - type: text
+        text: |
+          The results show that terminal coordination, demand served, and arrival energy must be considered
+          together. The coordinated terminal procedure substantially reduces separation violations close to
+          vertiports, but its routing and spacing rules also restrict when flights can approach and depart. The
+          remaining separation violations mainly occur beyond the final approach boundary, indicating a need to
+          coordinate incoming traffic as well as final approach and departures.
+
+          The strategic conflict-management comparison identifies a mismatch between scheduled arrival times and
+          the conditions required to land. CD-RBS estimates arrival-slot intervals from FATO availability and
+          representative turnaround and charging durations. These estimates do not include the arrival rate
+          imposed by the shared final approach and holding-release rules, so an assigned arrival time does not
+          ensure that a flight can land then. A practical direction is to extend arrival-time scheduling to
+          account for the terminal procedure's arrival capacity and each flight's energy requirements.
+
+          Several assumptions limit generalization. The study evaluates one synthetic ten-vertiport network with
+          uniformly sampled feasible connections, unconstrained aircraft availability, and no empty repositioning.
+          Fixed terminal geometry, no wind, and deterministic flight execution omit operational uncertainty and
+          local airspace constraints. Neither the MVP implementation nor the chosen separation thresholds
+          establish operational safety or regulatory compliance. The earlier range calibration does not
+          independently validate flight-phase power, and the 450 Wh/kg cell scenario does not establish a
+          complete pack with the assumed energy, thermal, charging, and lifetime characteristics.
+
+related:
+  title: "Related Work"
+  items:
+    - url: "/publication/2026-01-15-eVTOL_energy_consumption"
+      title: "eVTOL Aircraft Energy Overhead Estimation under Conflict Resolution in High-Density Airspaces"
+      venue: "ICNS 2026"
+      text: "Characterizes the additional energy consumed during MVP tactical conflict resolution in en route airspace at high traffic densities."
+
+acknowledgement: "This material is based upon work supported by the NASA Aeronautics Research Mission Directorate (ARMD) University Leadership Initiative (ULI) under cooperative agreement number 80NSSC25M7141."

@@ -1,0 +1,110 @@
+{% comment %}
+  One content block of a research-paper page. Inline math in markdown: $$...$$ (kramdown turns it into \( \)).
+  equation: raw LaTeX, rendered as display math; use \tag{n} to keep the paper's numbering.
+{% endcomment %}
+{% assign b = include.block %}
+{% case b.type %}
+{% when 'text' %}
+<div class="rp-prose">{{ b.text | markdownify }}</div>
+{% when 'heading' %}
+<h3 class="rp-subheading">{{ b.text }}</h3>
+{% when 'equation' %}
+{% assign is_align = false %}{% if b.latex contains '\begin{align}' or b.latex contains '\begin{align*}' %}{% assign is_align = true %}{% endif %}{% if is_align %}<div class="rp-equation">{{ b.latex | escape }}</div>{% else %}<div class="rp-equation">\[ {{ b.latex | escape }} \]</div>{% endif %}
+{% when 'statement' %}
+<div class="rp-statement rp-statement--{{ b.kind | split: ' ' | first | downcase }}">
+  <p class="rp-statement__head"><strong>{{ b.kind }}</strong>{% if b.name %} ({{ b.name }}){% endif %}.</p>
+  <div class="rp-statement__body">{{ b.text | markdownify }}</div>
+  {% if b.proof %}
+  <details class="rp-proof">
+    <summary>{{ b.proof_label | default: 'Proof sketch' }}</summary>
+    <div class="rp-prose">{{ b.proof | markdownify }}</div>
+  </details>
+  {% endif %}
+</div>
+{% when 'figure' %}
+<figure class="rp-figure"{% if b.width %} style="--rp-fig-width: {{ b.width }}px"{% endif %}>
+  <a href="{{ b.src | relative_url }}" target="_blank" rel="noopener"><img src="{{ b.src | relative_url }}" alt="{{ b.alt | escape }}" loading="lazy" decoding="async"></a>
+  {% if b.caption %}<figcaption>{% if b.label %}<strong>{{ b.label }}.</strong> {% endif %}{{ b.caption | markdownify | remove: '<p>' | remove: '</p>' }}</figcaption>{% endif %}
+</figure>
+{% when 'split' %}
+{% assign f = b.figure %}
+<div class="rp-split{% if b.side == 'left' %} rp-split--left{% endif %}">
+  <div class="rp-prose">{{ b.text | markdownify }}</div>
+  <figure class="rp-figure">
+    <a href="{{ f.src | relative_url }}" target="_blank" rel="noopener"><img src="{{ f.src | relative_url }}" alt="{{ f.alt | escape }}" loading="lazy" decoding="async"></a>
+    {% if f.caption %}<figcaption>{% if f.label %}<strong>{{ f.label }}.</strong> {% endif %}{{ f.caption | markdownify | remove: '<p>' | remove: '</p>' }}</figcaption>{% endif %}
+  </figure>
+</div>
+{% when 'figures' %}
+<div class="rp-figure-row" style="--rp-cols: {{ b.items | size }}">
+  {% for f in b.items %}
+  <figure class="rp-figure">
+    <a href="{{ f.src | relative_url }}" target="_blank" rel="noopener"><img src="{{ f.src | relative_url }}" alt="{{ f.alt | escape }}" loading="lazy" decoding="async"></a>
+    {% if f.caption %}<figcaption>{% if f.label %}<strong>{{ f.label }}.</strong> {% endif %}{{ f.caption | markdownify | remove: '<p>' | remove: '</p>' }}</figcaption>{% endif %}
+  </figure>
+  {% endfor %}
+</div>
+{% when 'anim' %}
+<figure class="rp-figure rp-figure--anim"{% if b.width %} style="--rp-fig-width: {{ b.width }}px"{% endif %}>
+  <div class="research-project__anim">{% include figures/{{ b.src }}.html %}</div>
+  {% if b.caption %}<figcaption>{% if b.label %}<strong>{{ b.label }}.</strong> {% endif %}{{ b.caption | markdownify | remove: '<p>' | remove: '</p>' }}</figcaption>{% endif %}
+</figure>
+{% when 'video' %}
+<figure class="rp-figure rp-figure--video"{% if b.width %} style="--rp-fig-width: {{ b.width }}px"{% endif %}>
+  {% if b.title %}<h3 class="rp-media-title">{{ b.title }}</h3>{% endif %}
+  <video controls autoplay loop muted playsinline preload="metadata"{% if b.poster %} poster="{{ b.poster | relative_url }}"{% endif %} aria-label="{{ b.alt | default: b.caption | escape }}">
+    <source src="{{ b.src | relative_url }}" type="video/{% if b.src contains '.webm' %}webm{% else %}mp4{% endif %}">
+  </video>
+  {% if b.caption %}<figcaption>{{ b.caption | markdownify | remove: '<p>' | remove: '</p>' }}</figcaption>{% endif %}
+</figure>
+{% when 'youtube' %}
+<figure class="rp-figure rp-figure--embed"{% if b.width %} style="--rp-fig-width: {{ b.width }}px"{% endif %}>
+  {% if b.title %}<h3 class="rp-media-title">{{ b.title }}</h3>{% endif %}
+  <div class="research-project__embed">
+    <iframe src="https://www.youtube-nocookie.com/embed/{{ b.src }}" title="{{ b.alt | default: b.caption | escape }}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+  </div>
+  {% if b.caption %}<figcaption>{{ b.caption | markdownify | remove: '<p>' | remove: '</p>' }}</figcaption>{% endif %}
+</figure>
+{% when 'iframe' %}
+<figure class="rp-figure rp-figure--embed"{% if b.width %} style="--rp-fig-width: {{ b.width }}px"{% endif %}>
+  {% if b.title %}<h3 class="rp-media-title">{{ b.title }}</h3>{% endif %}
+  {% if b.autoheight %}
+  <div class="research-project__embed research-project__embed--auto">
+    <iframe src="{{ b.src | relative_url }}" title="{{ b.alt | default: b.caption | escape }}" scrolling="no" data-autoheight style="height: {{ b.height | default: 900 }}px"></iframe>
+  </div>
+  <script>
+    window.addEventListener("message", function (e) {
+      if (!e.data || e.data.type !== "atc-demo-height") return;
+      document.querySelectorAll("iframe[data-autoheight]").forEach(function (f) {
+        if (f.contentWindow === e.source) f.style.height = Math.max(400, Math.ceil(e.data.height)) + "px";
+      });
+    });
+  </script>
+  {% else %}
+  <div class="research-project__embed research-project__embed--interactive" style="--embed-height: {{ b.height | default: 520 }}px">
+    <iframe src="{{ b.src | relative_url }}" title="{{ b.alt | default: b.caption | escape }}" loading="lazy"></iframe>
+  </div>
+  {% endif %}
+  {% if b.caption %}<figcaption>{{ b.caption | markdownify | remove: '<p>' | remove: '</p>' }} <a href="{{ b.src | relative_url }}" target="_blank" rel="noopener">Open full screen <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a></figcaption>{% endif %}
+</figure>
+{% when 'table' %}
+<figure class="rp-table{% if b.wide %} rp-table--wide{% endif %}" role="group" aria-label="{{ b.label | default: 'Table' }}">
+  {% if b.caption %}<figcaption>{% if b.label %}<strong>{{ b.label }}.</strong> {% endif %}{{ b.caption | markdownify | remove: '<p>' | remove: '</p>' }}</figcaption>{% endif %}
+  <div class="rp-table__scroll" tabindex="0">
+    <table>
+      <thead>{% if b.groups %}<tr class="rp-table__groups">{% for g in b.groups %}<th scope="colgroup" colspan="{{ g.span | default: 1 }}"{% if g.text != '' %} class="rp-table__group"{% endif %}>{{ g.text }}</th>{% endfor %}</tr>{% endif %}<tr>{% for h in b.headers %}<th scope="col">{{ h | append: '<span></span>' | markdownify | remove: '<p>' | remove: '</p>' }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in b.rows %}{% if row.size == 1 %}<tr class="rp-table__rowgroup"><td colspan="{{ b.headers | size }}">{{ row[0] | markdownify | remove: '<p>' | remove: '</p>' }}</td></tr>{% else %}<tr>{% for cell in row %}<td>{{ cell | append: '<span></span>' | markdownify | remove: '<p>' | remove: '</p>' }}</td>{% endfor %}</tr>{% endif %}{% endfor %}</tbody>
+      {% if b.footer %}<tfoot><tr>{% for cell in b.footer %}<td>{{ cell | append: '<span></span>' | markdownify | remove: '<p>' | remove: '</p>' }}</td>{% endfor %}</tr></tfoot>{% endif %}
+    </table>
+  </div>
+  {% if b.note %}<p class="rp-table__note">{{ b.note | markdownify | remove: '<p>' | remove: '</p>' }}</p>{% endif %}
+</figure>
+{% when 'algorithm' %}
+<div class="rp-algorithm" role="figure" aria-label="{{ b.title | escape }}">
+  <p class="rp-algorithm__title"><strong>{{ b.label | default: 'Algorithm' }}</strong> {{ b.title }}</p>
+  {% if b.require %}<p class="rp-algorithm__require"><strong>Require:</strong> {{ b.require | markdownify | remove: '<p>' | remove: '</p>' }}</p>{% endif %}
+  <ol class="rp-algorithm__lines">
+    {% for line in b.lines %}<li style="--indent: {{ line.indent | default: 0 }}">{{ line.text | append: '<span></span>' | markdownify | remove: '<p>' | remove: '</p>' }}</li>{% endfor %}
+  </ol>
+</div>
+{% endcase %}

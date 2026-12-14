@@ -1,8 +1,8 @@
 venue: "IEEE CDC 2026 · to appear"
 affiliation: "The George Washington University · The University of Texas at Austin, Oden Institute"
-subtitle: "A closed-form adversary for decentralized separation policies"
-takeaway: "What if the positions a policy sees are wrong?"
-lead: "In cooperative surveillance, every aircraft broadcasts its GPS-derived position. When those broadcasts are corrupted, the whole observed traffic picture becomes unreliable. We train separation policies that stay safe under a worst-case corruption that we can compute in closed form, without adversarial co-training."
+subtitle: "Towards robust decentralized multi-agent separation policies against bounded adversarial attacks"
+takeaway: "What happens when the input observation of a separation assurance policy, deployed on every UAS in a high density urban airspace, sees is degraded?"
+lead: "The proliferation of small unmanned aircraft systems in urban airspaces is reshaping logistics and emergency responses. Commercial operators like Zipline, Wing, Amazon, are now conducting beyond line of sight package delivery. As these operations scale, cooperative surveillance and autonomous separation assurance becomes imperative, where every UAS must avoid conflicts without human intervention, relying entirely on onboard sensing and cooperative information exchange. However this rest on a fragile infrastructure where small UASs rely on Global Positioning Sytems (GPS) for position and velocity estimation, yet urban canyons induce multipath errors and GPS signals are vulnerable to spoofing attacks. Furthermore, cooperative position sharing via Remote Identification broadcast information also derived from each vehicle's onboard GPS receiver. When those broadcasts are corrupted (GPS is corrupted), the whole observed traffic picture becomes unreliable. The resulting joint-state observation may thus be adversarially perturbed in every component simultaneoulsy, with perturbations correlated through a shared corruption source. We train separation policies that stay safe under a worst-case corruption from an adversary, derived in closed-form solution, that attacks and minimizes a critic, trying to make the vehicle sensing traffic look safer than it is."
 demo:
   type: figure
   src: robust-marl
@@ -20,31 +20,32 @@ metrics:
     label: "worst-case observation, no adversary training"
   - value: "2nd order"
     label: "accuracy of the closed-form worst case"
-metrics_note: "Simulation results averaged over 100 episodes in BlueSky with Amazon MK30 performance parameters, en-route package-delivery airspace. Not a flight-certified guarantee."
+metrics_note: "Simulation results averaged over 100 episodes in BlueSky with Amazon MK30 performance parameters, on an en-route package-delivery scenario."
 sections:
   - id: problem
     nav: "Problem"
     eyebrow: "01 / The problem"
-    title: "Separation depends on a broadcast you cannot fully trust."
+    title: "Decentralized separation assurance depends on each UAS onboard GPS receiver and a GPS-derived broadcasted information via Remote ID."
     text: >
-      Each aircraft observes itself and up to five nearby intruders (position, speed, heading)
-      within a 500 m detection radius, and a shared decentralized policy selects a speed change:
-      slow down, hold, or speed up. GPS multipath, jamming, or spoofing corrupts those broadcasts,
-      so the policy acts on a traffic picture that may not exist.
+      We study autonomous separation assurance for small UAS operating in a structured low-altitude airspace. The control objective for an UAS agent is to regulate its speed so as to maintain safe separation from nearby traffic while preserving efficient progress towards its destination. 
+      We formulate the problem as decentralized multi-agent reinforcement learning where homogenious agents (with identical dynamics) apply the same learned policy using local observations with each agent viewing itself as the ownship and nearby aircraft as intruders.  
+      When GPS multipath errors, jamming, or spoofing corrupts the observation, the ownship acts on a degraded and potentially harmful traffic picture.
     media:
       type: figure
       src: cdc-observation
-      caption: "Each aircraft observes intruders within 500 m. When one broadcast is corrupted (coral), the observation changes and so can the selected speed change."
+      caption: "Each aircraft observes intruders within 500 m. When one broadcast is corrupted, the observation changes and so can the policy behavior via the selected speed change."
       source_label: "Poster, panel 1"
   - id: formulation
     nav: "Formulation"
     eyebrow: "02 / Adversarial formulation"
-    title: "A two-player game over observations."
+    title: "A zero-sum game between the agents and an adversary over state observations."
     text: >
-      With probability $$R$$, an adversary replaces the true traffic state $$\mathbf{S}$$ with a corrupted
-      observation $$\Xi$$ inside a bounded uncertainty set $$\Omega(\mathbf{S}) = \{\Xi : \lvert\Xi - \mathbf{S}\rvert \le \kappa\}$$,
-      chosen to minimize the agents' value. The policy must perform well under both the clean and the
-      corrupted observation.
+      We model GPS corruption through R-contamination uncertainty: with probability $$R$$, an adversary replaces the true traffic state observation $$\mathbf{S}$$ with a corrupted
+      observation $$\mathbf{\Xi}$$ inside a bounded uncertainty set $$\Omega(\mathbf{S}) = \{\Xi : \lvert\Xi - \mathbf{S}\rvert \le \kappa\}$$,
+      chosen to minimize the agents' value function.
+      For every agent that must take action $$u_t$$ under state $$\mathbf{S}_t$$ at time $$t$$, has to anticipate for the eventuality that the next state observation $$\mathbf{S}_{t+1}\to \mathbf{Xi}$$ (might be corrupted).
+      Therefore we want the policy to perform well under both the clean and the corrupted observation.
+      To solve this, we identify the worst case possible state $$\mathbf{\Xi^\star}$$ within the allowed constrained perturbations such that the value function is minimized. 
     equation: '\max_{u_t} V^{\pi}_{\mathrm{rob}}(\mathbf{S}_t) = \max_{u_t}\, \mathbb{E}_{\pi}\Big[\, r(\mathbf{S}_{t+1}, u_t) + \gamma\big((1-R)\,V^{\pi}(\mathbf{S}_{t+1}) + R \min_{\Xi \in \Omega(\mathbf{S}_{t+1})} V^{\pi}(\Xi)\big) \,\Big|\, \mathbf{S}_t \Big]'
     equation_note: "Robust value: the agents maximize return while the adversary corrupts the next observation with probability R."
     media:
@@ -55,14 +56,14 @@ sections:
   - id: closed-form
     nav: "Closed form"
     eyebrow: "03 / Closed-form adversary"
-    title: "The worst case, without training an adversary."
+    title: "The worst case scenario, without training an adversary."
     text: >
-      Instead of learning an adversary through iterative, unstable co-training, we derive the
+      Instead of learning an adversary through iterative optimization, unstable co-training, we derive the
       worst-case observation directly. A first-order expansion of the value function moves the
-      corrupted state to the lowest-value corner of the uncertainty box. The expression is one-shot,
+      corrupted state to the lowest-value corner of the uncertainty box. This only requires a gradient pass of the value function with respect to the input state. This is one-shot,
       linear-time in the state dimension, and approximates the true worst case with second-order accuracy.
-    equation: '\Xi^{\star} = \mathbf{S} - \kappa \odot \operatorname{sign}\big(\nabla V(\mathbf{S})\big)'
-    equation_note: "The gradient is taken through a frozen teacher value function."
+    equation: '\mathbf{\Xi}^{\star} = \mathbf{S} - \kappa \odot \operatorname{sign}\big(\nabla_{\mathbf{S}} V(\mathbf{S})\big)'
+    equation_note: "The gradient is taken through a frozen teacher value function (nominaly trained policy). So there is no issues of training instability."
     media:
       type: figure
       src: cdc-closed-form
@@ -71,25 +72,24 @@ sections:
   - id: training
     nav: "Training"
     eyebrow: "04 / Robust training"
-    title: "Stay invariant to corruption, stay close to nominal."
+    title: "Stay invariant to corruption, do not forget nominal behavior."
     text: >
       Two regularizers shape the robust policy. An **invariance** term penalizes
       $$\mathrm{KL}\big(\pi(\cdot\mid\mathbf{S})\,\Vert\,\pi(\cdot\mid\Xi^{\star})\big)$$, so the decision is the same whether the
       observation is clean or corrupted. An **anchor** term keeps the robust policy close to a nominal
-      teacher, so robustness is not bought by giving up clean performance. If the invariance gap is
-      bounded by $$B$$, the performance loss under corruption is bounded by $$Q_{\max}\sqrt{2B}$$; a smaller
-      $$B$$ means a tighter guarantee.
+      teacher, so robustness is not bought by giving up good performance on uncorrupted state observations. We further prove that if the invariance gap is
+      bounded by some budget $$B$$, then the trained policy performance loss under observation corruption is bounded by $$Q_{\max}\sqrt{2B}$$; a smaller $$B$$ means a tighter guarantee.
     points:
       - title: "Phase 1: nominal"
         text: "Train a teacher policy with no corruption (R = 0)."
       - title: "Phase 2: robust"
-        text: "Fine-tune with the closed-form adversary and a curriculum on R."
+        text: "Fine-tune with the closed-form adversary and a curriculum training on different R contamination values."
       - title: "Execution"
         text: "Centralized training, decentralized execution: each aircraft runs its own copy using only local observations."
     media:
       type: figure
       src: cdc-regularizers
-      caption: "Invariance pulls the corrupted-observation action distribution toward the clean one; the anchor keeps the robust policy near the nominal teacher."
+      caption: "Invariance pulls the corrupted-observation action distribution toward the clean one; anchoring penalizes forgetting nominal behavior under clean observations."
     details:
       - title: "Policy architecture"
         text: "A shared network encodes the ownship state and a stack of up to five neighbor states with multi-head attention and pooling, then decodes a value estimate and a speed-increment action."
@@ -105,7 +105,7 @@ sections:
     title: "Graceful degradation as corruption grows."
     text: >
       The robust policy keeps near mid-air collisions (NMACs) near zero up to a 35% contamination rate
-      and degrades gracefully beyond it, while the nominal policy deteriorates sharply. Ablations show
+      and degrades gracefully beyond it, while the nominal policy, trained solely on undegraded observations and evaluted on degraded scenarios, deteriorates sharply. Ablation studies show
       that both regularizers are needed: invariance alone destabilizes training, and anchoring alone
       preserves nominal behavior but collapses at high corruption.
     media:

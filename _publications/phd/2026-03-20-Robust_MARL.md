@@ -3,7 +3,8 @@ venue_short: "CDC 2026"
 venue_type: "conference"
 title: "Robust Multi-Agent Reinforcement Learning for Small UAS Separation Assurance under GPS Degradation and Spoofing"
 collection: publications
-layout: research-project
+layout: research-paper
+paper: cdc
 project: cdc
 presentation: /talks/2026-05-26-acc-workshop-poster
 featured: true
@@ -35,11 +36,13 @@ tldr:
 figure: "/images/frame_000133.jpg"
 figure_caption: "High-density sUAS separation assurance under GPS degradation and spoofing."
 bibtex: |
-  @misc{zongo2026robust,
+  @inproceedings{zongo2026robust,
     title         = {Robust Multi-Agent Reinforcement Learning for Small UAS Separation
                      Assurance under GPS Degradation and Spoofing},
     author        = {Alex Zongo and Filippos Fotiadis and Ufuk Topcu and Peng Wei},
+    booktitle     = {2026 IEEE 65th Conference on Decision and Control (CDC)},
     year          = {2026},
+    note          = {To appear},
     eprint        = {2603.28900},
     archivePrefix = {arXiv}
   }
@@ -56,7 +59,7 @@ slidesurl: #
 bibtexurl: #
 posterurl: 'https://alex-zongo.github.io/files/acc_workshop_2026.pdf'
 type: "accepted"
-citation: 'Zongo, A., Fotiadis, F., Topcu, U., &amp; Wei, P. (2026). &quot;Robust Multi-Agent Reinforcement Learning for Small UAS Separation Assurance under GPS Degradation and Spoofing.&quot; <i>arXiv preprint</i> arXiv:2603.28900.'
+citation: 'Zongo, A., Fotiadis, F., Topcu, U., &amp; Wei, P. (2026). &quot;Robust Multi-Agent Reinforcement Learning for Small UAS Separation Assurance under GPS Degradation and Spoofing.&quot; In <i>2026 IEEE 65th Conference on Decision and Control (CDC)</i>, to appear. arXiv:2603.28900.'
 ---
 
 This paper introduces a Robust Multi-Agent Reinforcement Learning framework for realtime separation assurance and tactical deconfliction mechanism for small Unmanned Aerial Systems under GPS degradation and Spoofing. 

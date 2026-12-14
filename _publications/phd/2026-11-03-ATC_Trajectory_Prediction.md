@@ -1,6 +1,7 @@
 ---
-layout: research-project
+layout: research-paper
 project: atc-traj
+paper: atc-traj
 venue_short: "arXiv preprint"
 venue_type: "preprint"
 title: "Generative Aircraft Trajectory Prediction with Flow Matching Conditioned on Air Traffic Control Transcription"
@@ -15,14 +16,15 @@ excerpt: "Predicts an aircraft's next 60 s of flight from its ADS-B history and 
 codeurl: "https://github.com/Alex-Zongo/atc-trajectory-prediction"
 citation: 'Zongo, A., Petit, M., Brusset, L., Kam, J., Torun, E., McNaughton, N., Bayen, A., Ghazanfari, M., and Wei, P. (2026). &quot;Generative Aircraft Trajectory Prediction with Flow Matching Conditioned on Air Traffic Control Transcription.&quot; Preprint submitted to arXiv.'
 bibtex: |
-  @software{zongo2026atc,
+  @misc{zongo2026atc,
     author = {Zongo, Alex and Petit, Mathurin and Brusset, Louis and Kam, Jordan and
               Torun, Emir and McNaughton, Nathan and Bayen, Alexandre and
               Ghazanfari, Mahyar and Wei, Peng},
-    title  = {Generative Aircraft Trajectory Prediction with Flow Matching Conditioned on Air Traffic Control Transcription},
+    title  = {Generative Aircraft Trajectory Prediction with Flow Matching Conditioned on
+              Air Traffic Control Transcription},
     year   = {2026},
-    url    = {https://github.com/Alex-Zongo/atc-trajectory-prediction},
-    note   = {Software; paper submitted to arXiv}
+    note   = {Preprint},
+    url    = {https://github.com/Alex-Zongo/atc-trajectory-prediction}
   }
 ---
 

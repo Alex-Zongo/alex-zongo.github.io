@@ -1,0 +1,564 @@
+# Paper project page for "Runtime Safety Filtering for Learned Small UAS Separation Policies under
+# GNSS Degradation" (layout: research-paper). Text and equations follow the DASC 2026 camera-ready paper.
+# Inline math: $$...$$. Equation, figure, and table numbers follow the paper.
+
+venue: "45th AIAA DATC/IEEE Digital Avionics Systems Conference (DASC) 2026 · Orlando, Florida"
+
+authors:
+  - name: "Alex Zongo"
+    url: "/"
+    affil: [1]
+  - name: "Peng Wei"
+    url: "https://web.seas.gwu.edu/pwei/"
+    affil: [1]
+
+affiliations:
+  - id: 1
+    name: "Department of Mechanical and Aerospace Engineering, The George Washington University"
+
+pdfurl: "https://arxiv.org/pdf/2607.10014"
+
+awards:
+  - name: "Best of Conference, 3rd Place"
+    url: "https://aiaa.org/events/45th-digital-avionics-systems-conference/"
+  - name: "Best of Track: Air Traffic Management"
+    url: "https://aiaa.org/events/45th-digital-avionics-systems-conference/"
+  - name: "Best of Session: UAM/UAS Traffic Management and Separation Assurance"
+    url: "https://aiaa.org/events/45th-digital-avionics-systems-conference/"
+
+teaser:
+  - type: anim
+    src: runtime-safety
+    width: 880
+    caption: "One worst-case estimate, two interventions: action filtering corrects the output, observation filtering corrects the input. Neither retrains the deployed policy."
+
+abstract: >
+  Learning-based separation assurance, notably reinforcement learning, for small Unmanned Aircraft
+  Systems (sUAS) has demonstrated strong performance in simulation, achieving near-zero collision rates
+  while maintaining traffic throughput in high-density scenarios. However, these learned control policies
+  assume accurate position and velocity information derived from Global Navigation Satellite Systems
+  (GNSS); an assumption that fails in urban environments where multipath propagation, signal blockage, and
+  intentional interference routinely degrade navigation integrity. Under such conditions, when deploying a
+  learned aircraft separation assurance policy, a fundamental architectural question arises: should runtime
+  safety mechanisms filter the policy's actions to satisfy some constraints, or filter its observation input
+  to present a conservative view of the traffic state? This work evaluates both approaches for multi-agent
+  sUAS separation under adversarial GNSS degradation. Both architectures share a common first step:
+  estimating a worst-case traffic state consistent with some bounded observation uncertainty. The
+  approaches differ thereafter. Action filtering constrains policy outputs to satisfy hand-designed safety
+  conditions, implemented via discrete-time control barrier functions, and evaluated at the worst-case
+  state. Observation filtering, on the other hand, presents the worst-case state to the policy as a
+  corrected input, allowing the policy to determine its own response. Experimental evaluation reveals that
+  action filtering provides negligible safety improvement, while observation filtering reduces near mid-air
+  collisions by 90% and remains robust to the control barrier function's tradeoff between separation
+  distance and closing rate. These results suggest that, for policies with learned safety behaviors,
+  preserving the policy's decision authority outperforms overriding its actions with hand-designed control
+  filtering.
+
+sections:
+  # ------------------------------------------------------------------ Motivation
+  - id: motivation
+    title: "Motivation"
+    blocks:
+      - type: text
+        text: |
+          Multi-agent reinforcement learning (MARL) has emerged as a promising approach to tactical separation
+          assurance, with separation policies that achieve near-zero collision rates while maintaining efficient
+          traffic flow in simulation. A critical assumption underlies this success: policies receive accurate
+          aircraft state information derived from GNSS. In urban environments, this assumption often fails.
+          Multipath propagation from building surfaces introduces position errors exceeding tens of meters,
+          signal blockage in urban canyons creates coverage gaps, and intentional interference, whether it is
+          jamming or spoofing, poses an increasing threat to unmanned operations. When a separation control
+          policy receives degraded observations, it may misinterpret encounter geometries: an intruder on a
+          collision course may appear safely separated, or closing velocities may seem divergent when they are
+          not.
+
+          Runtime safety filtering introduces an architectural choice. Given degraded observations, one can
+          compute worst-case states consistent with the uncertainty. Then we either (i) constrain the policy's
+          actions to satisfy some safety conditions evaluated at that worst-case state, or (ii) correct the
+          policy's observations by presenting the worst-case state as input. Both approaches use identical
+          worst-case computations; they differ only in what follows after that.
+      - type: figure
+        src: "/images/dasc/filter-architectures.png"
+        alt: "A degraded observation produces a shared worst-case state estimate. Action filtering constrains the policy output; observation filtering feeds the estimate back into the policy."
+        width: 760
+        caption: "One estimate, two interventions. Both filters operate at runtime without retraining the deployed policy."
+
+  # ------------------------------------------------------------------ Problem formulation
+  - id: problem
+    title: "Problem Formulation"
+    blocks:
+      - type: heading
+        text: "Aircraft Separation Assurance"
+      - type: text
+        text: |
+          A set of $$N$$ small UASs operate in a shared en route urban airspace, each following a predefined
+          route where tactical deconfliction is achieved by speed adjustments. Each aircraft $$i$$ is described
+          by a state vector $$s_i = (x_i, y_i, \psi_i, v_i, d_{g,i}, a^-_i)$$ comprising planar positions
+          $$(x_i, y_i)$$, heading $$\psi_i$$, speed $$v_i$$, distance to goal $$d_{g,i}$$ and previous action
+          $$a^-_i$$. The heading evolves according to the route or the flight plan, while the speed is
+          controlled by the separation policy. Each sUAS observes its own state and receives broadcast states of
+          nearby traffic via Remote ID, forming observation $$o_i$$ that includes positions, headings, and speeds
+          of intruders within sensing range. The separation standard is $$D_{\text{safe}} = 100$$ m horizontal;
+          a near mid-air collision (NMAC) occurs when two aircraft pass within distance $$D_{\text{safe}}$$.
+
+          The action space is discrete: $$a \in \{-1, 0, 1\}$$, corresponding to decelerate ($$-1$$), hold
+          ($$0$$), or accelerate ($$1$$). Each action modifies the ground speed by increment
+          $$\Delta v \approx 2.57$$ m/s per decision time step. This discrete structure reflects
+          certification-oriented avionics integration where high-level autonomy issues bounded setpoints to
+          flight control systems.
+      - type: figure
+        src: "/images/dasc/fig1-environment.png"
+        alt: "BlueSky simulation of small UAS on crossing and merging en route structured routes, with separation buffers drawn as circles."
+        label: "Fig. 1"
+        caption: "Snapshot of the high-density en route urban airspace sUAS traffic simulation environment via the BlueSky Air Traffic Simulator. Each route spans about 10 km, illustrating a compact, realistic scenario."
+      - type: heading
+        text: "Trained Policy"
+      - type: text
+        text: |
+          We use a separation control policy trained via Proximal Policy Optimization under nominal
+          (undegraded) observations, following the training framework of
+          [Zongo et al., CDC 2026](/publication/2026-cdc-robust-marl). The policy $$\pi(a \mid o)$$ maps state
+          observations to a distribution over possible actions. Under nominal conditions, the policy achieves
+          near-zero NMAC rates while maintaining air traffic throughput. The trained policy therefore exhibits
+          **learned safety behaviors**: anticipatory responses to aircraft encounters, smooth speed adjustment
+          sequences, and implicit coordination with nearby traffic. These behaviors emerge from reward shaping
+          that penalizes separation violations and rewards efficient route completion, rather than explicit
+          constraint satisfaction.
+      - type: heading
+        text: "GNSS Degradation Model"
+      - type: split
+        side: right
+        text: |
+          At deployment, GNSS degradation or spoofing can significantly hinder position and velocity estimates.
+          We model this degradation using a deterministic formulation that captures continuous signal
+          deterioration:
+
+          $$o = (1-R)\, s + R\,\xi, \quad \Vert \xi - s \Vert_\infty \le \kappa, \tag{1}$$
+
+          where $$s$$ is the true state, $$o$$ is the observed (degraded) state, and $$R \in [0, 1)$$ represents
+          the degradation intensity. $$\xi$$ is the adversarial perturbation and $$\kappa$$ bounds the
+          perturbation magnitude componentwise. At $$R = 0$$, observations equal true states. As $$R$$
+          increases, observations become increasingly degraded, approaching complete adversarial perturbation
+          as $$R \to 1$$.
+
+          Rather than modeling benign noise, we assume an adversary that selects $$\xi$$ to maximally obscure
+          danger: inflating observed separation distances and making closing velocities appear divergent. This
+          conservative assumption stress-tests safety mechanisms against intentional manipulation and subsumes
+          less adversarial perturbation modes.
+        figure:
+          src: "/images/dasc/fig2-gnss-degradation.png"
+          alt: "The true state s is degraded to the observed state (1-R)s + R xi, a convex combination with the adversarial perturbation xi, inside a ball of radius kappa."
+          label: "Fig. 2"
+          caption: "Deterministic model for GNSS degradation. The true sUAS state $$s$$ (green) is degraded to observed state $$o = (1-R)s + R\\xi$$ (yellow), that is convex combination with adversarial perturbation $$\\xi$$ (red). The perturbation is bounded by $$\\Vert \\xi - s \\Vert_\\infty \\le \\kappa$$, yielding an uncertainty set of radius $$R\\kappa$$ around the observation."
+      - type: text
+        text: |
+          This formulation differs from the probabilistic model used during adversarial training in
+          [Zongo et al., CDC 2026](/publication/2026-cdc-robust-marl), where observations are equal to the true
+          state with probability $$1-R$$ and an adversarial state with probability $$R$$. Although that
+          probabilistic model suits expected value optimization during training, this deterministic GNSS
+          degradation model provides the bounded uncertainty sets required for worst-case runtime analysis. By
+          inverting (1), the true state given observation $$o$$ lies within the $$\ell_\infty$$ ball or
+          uncertainty set
+      - type: equation
+        latex: |-
+          \mathcal{U}(o, R) = \left\{ s : \Vert s - o \Vert_\infty \le R\kappa \right\}, \quad \delta \triangleq R\kappa, \tag{2}
+      - type: text
+        text: |
+          enabling worst-case computation for runtime safety filtering. In practice, the position and speed
+          estimates of each sUAS are subject to GNSS degradation with bounds $$\kappa_x = \kappa_y = 60$$ m and
+          $$\kappa_v = 2$$ m/s. Heading is derived from magnetometer and inertial sensors and is assumed to be
+          correct.
+      - type: heading
+        text: "Runtime Safety Objective"
+      - type: text
+        text: |
+          Given a policy $$\pi$$ trained under nominal conditions and given degraded observation $$o$$ at
+          deployment, we seek runtime mechanisms that reduce near mid-air collision (NMAC) rates across
+          degradation levels $$R$$ while preserving effectiveness when degradation is absent. The mechanism
+          should require no retraining of the underlying policy and add minimal computational overhead to
+          real-time operation.
+
+  # ------------------------------------------------------------------ CBF preliminaries
+  - id: cbf
+    title: "Control Barrier Function Preliminaries"
+    blocks:
+      - type: text
+        text: |
+          Consider a dynamical system with state $$s \in \mathbb{R}^n$$ and control input $$a \in \mathcal{A}$$.
+          Safety can be formalized as maintaining the state within a designated safe set
+          $$\mathcal{C} \subset \mathbb{R}^n$$. If the system starts in $$\mathcal{C}$$ and remains there for
+          all future time, we say $$\mathcal{C}$$ is *forward invariant* under the control policy
+          $$\pi(s) = a$$. For separation assurance, the safe set can be defined by maintaining minimum
+          separation between an sUAS $$i$$ and all other nearby aircraft $$j$$:
+      - type: equation
+        latex: |-
+          \mathcal{C} = \left\{ s : \min_j \Vert p_i - p_j \Vert \ge D_{\text{safe}} \right\}, \tag{3}
+      - type: text
+        text: |
+          where $$p_k$$ denotes the position of agent $$k$$. The runtime safety problem is to ensure forward
+          invariance of $$\mathcal{C}$$ despite GNSS-induced observation degradation.
+      - type: heading
+        text: "Barrier Functions"
+      - type: text
+        text: |
+          A barrier function $$h : \mathbb{R}^n \to \mathbb{R}$$ encodes the safe set as its *zero-superlevel*
+          set: $$\mathcal{C} = \{ s : h(s) \ge 0 \}$$. For separation assurance, we design the barrier function
+          $$h$$ to incorporate both separation distance and closing rate:
+      - type: equation
+        latex: |-
+          h(s) = \left( \Vert r \Vert^2 - D_{\text{safe}}^2 \right) + \alpha \cdot r^\top v_{\text{rel}}, \tag{4}
+      - type: text
+        text: |
+          where $$r = p_i - p_j$$ is the relative position with $$p_i = [x_i, y_i]^\top$$ and
+          $$p_j = [x_j, y_j]^\top$$, $$v_{\text{rel}} = v_i d_i - v_j d_j$$ is the relative velocity with
+          $$d_k = [\cos\psi_k, \sin\psi_k]^\top$$ the heading unit vector, and $$\alpha > 0$$ (in seconds)
+          weights the closing rate term. The first term is positive when separation exceeds
+          $$D_{\text{safe}}$$. The second term is positive when two sUASs are diverging and negative when they
+          close on each other. A larger $$\alpha$$ makes the barrier more sensitive to the closing rate.
+      - type: heading
+        text: "Discrete-Time CBF Condition"
+      - type: text
+        text: |
+          Our simulation environment evolves in discrete time with a timestep of 1 s. Following the
+          discrete-time CBF formulation, forward invariance is ensured by requiring
+      - type: equation
+        latex: |-
+          h(s_{k+1}) \ge (1-\gamma)\, h(s_k), \tag{5}
+      - type: text
+        text: |
+          where $$\gamma \in (0, 1)$$ bounds the decay rate per-step of the barrier function. This condition
+          guarantees that if $$h(s_k) \ge 0$$, then $$h(s_{k+1}) \ge (1-\gamma) h(s_k) \ge 0$$, hence
+          maintaining safety. Smaller $$\gamma$$ allows the system to approach the safety limit more gradually;
+          larger $$\gamma$$ enforces more aggressive safety margins.
+
+  # ------------------------------------------------------------------ Runtime safety filters
+  - id: method
+    title: "Runtime Safety Filters"
+    blocks:
+      - type: text
+        text: |
+          We evaluate two runtime filtering approaches that share a common first step, that is, worst-case true
+          state estimation, but differ in how this information is subsequently used.
+      - type: heading
+        text: "Worst-Case State Estimation"
+      - type: text
+        text: |
+          Given a degraded observation $$o$$ and an assumed GNSS degradation level $$R_{\max}$$, the worst-case
+          true state minimizes the barrier over the uncertainty set (2):
+      - type: equation
+        latex: |-
+          s^\star = \arg\min_{s \in \mathcal{U}(o, R_{\max})} h(s). \tag{6}
+      - type: text
+        text: |
+          The worst-case state $$s^\star$$ represents the most dangerous local traffic state consistent with the
+          degraded observation: minimum separation with maximum closing rate. The assumed bound $$R_{\max}$$ is
+          a design parameter that reflects the expected worst GNSS quality in the operational environment. It
+          does not need to equal the true degradation level $$R$$, which is unknown at runtime.
+
+          The minimization (6) admits a closed-form solution. For positions, the quadratic and linear terms of
+          the barrier function are jointly minimized by displacing the positions of a pair of sUASs $$(i, j)$$
+          towards each other along the line of sight. Let $$\tilde{p}_i$$ and $$\tilde{p}_j$$ denote the
+          observed (possibly degraded) positions, and $$\delta_p = R_{\max}\kappa_p$$ the designed uncertainty
+          radius of the position estimation. Then we maximize the closing rate $$r^\top v_{\text{rel}}$$ through
+          the worst-case speeds of the pair, with $$\delta_v = R_{\max}\kappa_v$$:
+      - type: equation
+        latex: |-
+          \begin{align}
+          p_i^\star &= \tilde{p}_i - \delta_p \cdot \operatorname{sign}(\tilde{r}), \tag{7}\\
+          p_j^\star &= \tilde{p}_j + \delta_p \cdot \operatorname{sign}(\tilde{r}), \tag{8}\\
+          v_i^\star &= \tilde{v}_i - \delta_v \cdot \operatorname{sign}(r^{\star\top} d_i), \tag{9}\\
+          v_j^\star &= \tilde{v}_j + \delta_v \cdot \operatorname{sign}(r^{\star\top} d_j), \tag{10}
+          \end{align}
+      - type: text
+        text: |
+          where $$\tilde{r} = \tilde{p}_i - \tilde{p}_j$$, $$r^\star = p_i^\star - p_j^\star$$, and
+          $$\operatorname{sign}(\cdot)$$ operates componentwise. Headings remain true at observed values.
+      - type: heading
+        text: "Action Filtering via Discrete-Time CBF"
+      - type: text
+        text: |
+          Let the policy output be $$a_{\text{nom}} = \pi(o)$$. Action filtering uses the worst-case state (6) to
+          identify a safe action that satisfies (5). Given our discrete action space
+          $$\mathcal{A} = \{-1, 0, +1\}$$, we enumerate all actions and identify those satisfying the constraint:
+      - type: equation
+        latex: |-
+          \mathcal{A}_{\text{safe}}(s_k) = \left\{ a \in \mathcal{A} : h(f(s_k, a)) \ge (1-\gamma)\, h(s_k) \right\}. \tag{11}
+      - type: text
+        text: |
+          If $$\mathcal{A}_{\text{safe}} \neq \emptyset$$, we select the feasible action closest to the policy's
+          output. If $$\mathcal{A}_{\text{safe}} = \emptyset$$, we select the action minimizing constraint
+          violation. For each candidate action, an sUAS $$i$$'s speed change is $$\Delta v \cdot a$$ in the
+          heading direction, yielding the next-step relative position and velocity and the predicted barrier
+          value
+      - type: equation
+        latex: |-
+          \begin{align}
+          r_{k+1} &= r^\star + \Delta t \cdot \left( v^\star_{\text{rel}} + \Delta v \cdot a \cdot d_i \right), \tag{12}\\
+          v_{\text{rel},k+1} &= v^\star_{\text{rel}} + \Delta v \cdot a \cdot d_i, \tag{13}\\
+          h_{k+1}(a) &= \Vert r_{k+1} \Vert^2 - D_{\text{safe}}^2 + \alpha \cdot r_{k+1}^\top v_{\text{rel},k+1}, \notag
+          \end{align}
+      - type: text
+        text: |
+          where $$\Delta t = 1$$ s is the time step. Algorithm 1 summarizes the action filtering procedure.
+      - type: algorithm
+        label: "Algorithm 1"
+        title: "CBF Action Filtering"
+        require: 'Observation $$o$$, policy $$\pi_\theta$$, parameters $$R_{\max}$$, $$\gamma$$'
+        lines:
+          - text: '$$a_{\text{nom}} \gets \pi_\theta(o)$$ <span class="rp-algo-comment">▷ Policy proposed action</span>'
+          - text: '$$s^\star \gets \operatorname{WorstCaseState}(o, R_{\max})$$ <span class="rp-algo-comment">▷ Eqs. (7)–(10)</span>'
+          - text: '$$h_k \gets h(s^\star)$$ <span class="rp-algo-comment">▷ Current barrier value</span>'
+          - text: '$$\mathcal{A}_{\text{safe}} \gets \emptyset$$'
+          - text: '**for** $$a \in \{-1, 0, +1\}$$ **do**'
+          - text: '$$h_{k+1} \gets h(f(s^\star, a))$$ <span class="rp-algo-comment">▷ Predicted barrier</span>'
+            indent: 1
+          - text: '**if** $$h_{k+1} \ge (1-\gamma) h_k$$ **then**'
+            indent: 1
+          - text: '$$\mathcal{A}_{\text{safe}} \gets \mathcal{A}_{\text{safe}} \cup \{a\}$$'
+            indent: 2
+          - text: '**end if**'
+            indent: 1
+          - text: '**end for**'
+          - text: '**if** $$\mathcal{A}_{\text{safe}} \neq \emptyset$$ **then**'
+          - text: '**return** $$\arg\min_{a \in \mathcal{A}_{\text{safe}}} \lvert a - a_{\text{nom}} \rvert$$ <span class="rp-algo-comment">▷ Closest safe action</span>'
+            indent: 1
+          - text: '**else**'
+          - text: '**return** $$\arg\max_{a \in \mathcal{A}} h(f(s^\star, a))$$ <span class="rp-algo-comment">▷ Least-violating action</span>'
+            indent: 1
+          - text: '**end if**'
+      - type: heading
+        text: "GNSS State Observation Filtering"
+      - type: text
+        text: |
+          Observation filtering uses the worst-case state differently: rather than constraining the actions, it
+          passes a corrected observation to the policy. Given observation $$o$$ and worst-case state
+          $$s^\star$$, we construct the corrected observation $$o^\star$$ by replacing the position and speed
+          components with their worst-case estimated true values from (7)–(10):
+      - type: equation
+        latex: |-
+          a = \pi(o^\star). \tag{14}
+      - type: text
+        text: |
+          The policy's output is used directly without modification. This approach relies on the policy to
+          respond appropriately to any aircraft encounters. If the policy has learned that close proximity of two
+          sUASs with a high closing rate warrants slowing down, it applies this response to the worst-case
+          observation just as it would to ground truth.
+      - type: figure
+        src: "/images/dasc/filter-mechanisms.png"
+        alt: "Action filtering enumerates and tests actions against a barrier condition. Observation filtering corrects the input and preserves the policy output."
+        caption: "The barrier condition can veto an action only in the action-filtering architecture."
+
+  # ------------------------------------------------------------------ Experimental setup
+  - id: setup
+    title: "Experimental Setup"
+    blocks:
+      - type: text
+        text: |
+          We evaluate both methods using the BlueSky air traffic simulation environment, configured for urban
+          sUAS operations on en route structured airspace. The scenario comprises a structured airspace with
+          crossing and merging routes representative of package-delivery traffic, generating approximately 65
+          aircraft per episode across various encounter scenarios. Each sUAS is modeled after the Amazon MK30
+          with cruise speed 20 m/s and speed range 7.5–36 m/s.
+
+          We study the effects of both strategies across GNSS degradation levels
+          $$R \in \{0, 0.05, 0.1, \ldots, 1.0\}$$ with adversarial perturbation as described in the GNSS
+          degradation model. For both approaches, we sweep through assumed uncertainty bounds
+          $$R_{\max} \in \{0.1, 0.4, 0.5, 0.7, 1.0\}$$. We also perform sensitivity analyses by varying the
+          velocity weighting coefficient $$\alpha \in \{1, 5, 10, 20\}$$ s from (4). The CBF decay parameter is
+          $$\gamma = 0.2$$. Each configuration is evaluated across 100 episodes.
+
+          We report NMAC rates per episode and the average of the minimum separation distance achieved across
+          all pairwise encounters per episode. For action filtering, we also measure the action override rate,
+          the fraction of decisions where the filter modifies the policy's output, and the infeasibility rate,
+          the fraction of decisions where no action satisfies the CBF constraint.
+
+          **Computational overhead.** Both filters share the worst-case state estimation step whose closed-form
+          solution is $$O(M)$$ per aircraft, where $$M$$ is the number of intruders within sensing range. Action
+          filtering adds an enumeration over the three discrete actions, each requiring a single barrier
+          evaluation, while observation filtering adds one policy forward pass on the corrected observation.
+          Neither approach requires retraining or specialized hardware beyond what the baseline policy already
+          uses.
+
+  # ------------------------------------------------------------------ Results
+  - id: results
+    title: "Results"
+    blocks:
+      - type: heading
+        text: "Action Filtering"
+      - type: figure
+        src: "/images/dasc/fig3-action-filter.png"
+        alt: "NMACs and average separation versus contamination rate for the nominal policy and the action filter at several Rmax values; the curves overlap."
+        width: 820
+        label: "Fig. 3"
+        caption: "Safety performance of the action filter under increasing observation degradation. Left: NMAC count of small UAS. Right: minimum separation distance between the aircraft agents achieved per episode. The performance remains relatively the same independently of the designed filter's $$R_{\\max}$$. Shaded regions indicate ± standard error."
+      - type: text
+        text: |
+          NMAC rates and minimum separation distances are statistically indistinguishable from nominal
+          operation regardless of the $$R_{\max}$$ setting: the action filter provides negligible safety
+          improvement. Fig. 4 explains this behavior. For $$R_{\max} \le 0.7$$, the action override rate is
+          relatively low, though not negligible. For $$R_{\max} = 1.0$$, it reaches 100% at low degradation
+          levels: the maximally conservative worst-case state estimate sees danger everywhere, triggering
+          constant overrides of policy actions. However, this aggressive intervention does not improve safety.
+          With infeasibility rates negligible across all configurations, the discrete action space always admits
+          a constraint-satisfying action. The problem is not the absence of safe actions, but that the filter
+          either does not activate, or it disrupts learned behaviors without improving safety outcomes.
+      - type: figure
+        src: "/images/dasc/fig4-override-infeasibility.png"
+        alt: "Action override rate and action infeasibility rate versus contamination rate for several Rmax values."
+        width: 820
+        label: "Fig. 4"
+        caption: "Action filter override and infeasibility rates. Left: override rate remains relatively low for $$R_{\\max} \\le 0.7$$, indicating the policy's actions typically satisfy the CBF constraint. At $$R_{\\max} = 1.0$$, action overrides approach 100% at low contamination. Right: infeasibility rate is negligible, confirming feasible actions always exist. Shaded regions indicate ± standard error."
+      - type: heading
+        text: "Observation Filtering"
+      - type: figure
+        src: "/images/dasc/fig5-observation-filter.png"
+        alt: "NMACs and average separation versus contamination rate for the nominal policy and the observation filter at several Rmax values."
+        width: 820
+        label: "Fig. 5"
+        caption: "Safety performance of the observation filtering under increasing observation degradation. Left: NMAC count of small UAS. Right: minimum separation distance between the aircraft agents achieved per episode."
+      - type: text
+        text: |
+          Unlike action filtering, filtering the observation substantially reduces NMAC rates, but its
+          effectiveness depends on the choice of $$R_{\max}$$. Three regimes emerge. At $$R_{\max} = 0.1$$
+          (under-conservative), the filter assumes less uncertainty than is actually present; NMAC rates remain
+          high for $$R \ge 0.25$$, approaching the nominal policy safety performance. At $$R_{\max} = 1.0$$
+          (over-conservative), excessive pessimism introduces false alarms at low GNSS degradation; the NMAC rate
+          at $$R = 0$$ exceeds the nominal policy. At $$R_{\max} \approx 0.7$$ (balanced), the safety performance
+          is robust across the GNSS degradation levels.
+
+          Table I compares filtered and unfiltered observations with $$R_{\max} = 0.7$$ and $$\alpha = 5$$ s.
+          The average NMAC rate across the degradation levels decreased from 0.24 to 0.02 per episode, a
+          reduction of 90%. Under active GNSS degradation ($$R > 0$$), the NMAC rate drops by more than 89%. The
+          average minimum separation increased from 250 m to 375 m, providing a substantial margin above the
+          standard 100 m.
+      - type: table
+        label: "Table I"
+        caption: "NMAC rate: unfiltered vs. filtered observation with $$R_{\\max} = 0.7$$."
+        headers: ["$$R$$", "Unfiltered Obs.", "Filtered Obs.", "Reduction"]
+        rows:
+          - ["0.00", "0.02", "0.08", "†"]
+          - ["0.25", "0.19", "0.02", "89%"]
+          - ["0.35", "0.19", "0.01", "97%"]
+          - ["0.50", "0.31", "0.01", "97%"]
+          - ["0.75", "0.23", "0.01", "98%"]
+          - ["1.00", "0.67", "0.08", "89%"]
+        footer: ["Mean", "0.24", "0.02", "90%"]
+        note: "† At $$R = 0$$, observation filtering increases the NMAC rate from 0.02 to 0.08, reflecting the conservatism of worst-case correction under nominal GNSS conditions."
+      - type: heading
+        text: "Action Filtering vs. Observation Filtering"
+      - type: figure
+        src: "/images/dasc/fig6-action-vs-observation.png"
+        alt: "NMACs and average separation versus contamination rate for the nominal policy, the CBF action filter, and the CBF observation filter at Rmax = 0.4."
+        width: 820
+        label: "Fig. 6"
+        caption: "Direct comparison of action filtering and observation filtering at $$R_{\\max} = 0.4$$. Observation filtering substantially outperforms both action filtering and nominal operations (without any safeguard)."
+      - type: text
+        text: |
+          Action filtering (green) tracks the nominal policy (purple), providing little improvement. The
+          observation filter (yellow), on the other hand, dramatically reduces NMAC rates and improves separation
+          distances over GNSS degradation levels.
+      - type: heading
+        text: "Sensitivity to Velocity Weighting"
+      - type: text
+        text: |
+          The velocity weighting parameter $$\alpha$$ in (4) encodes the lookahead horizon for conflict
+          anticipation. Smaller $$\alpha$$ (e.g., 1 s) weights current separation heavily, triggering the
+          intervention only when the aircraft are too close to each other. Larger $$\alpha$$ (e.g., 10 s)
+          emphasizes closing rate, triggering an earlier intervention for fast-approaching traffic even at larger
+          separations. The parameter $$\alpha$$ affects the two filtering approaches differently. For action
+          filtering, increasing $$\alpha$$ degrades safety performance: at $$\alpha = 1$$ s the NMAC rates remain
+          moderate, at $$\alpha = 10$$ s they approach baseline levels, and at $$\alpha = 20$$ s the action
+          filter performs worse than the nominal policy. Observation filtering shows the opposite pattern: all
+          settings achieve comparable NMAC rates at $$R_{\max} = 0.7$$, and the safety performance is effectively
+          invariant to the choice of $$\alpha$$.
+      - type: figure
+        src: "/images/dasc/fig7-alpha-action-filter.png"
+        width: 820
+        alt: "Action filter NMACs and separation for alpha = 1, 5, 10, 20 s at Rmax = 0.7."
+        label: "Fig. 7"
+        caption: "Action filtering is sensitive to velocity weighting $$\\alpha$$ at $$R_{\\max} = 0.7$$. Larger $$\\alpha$$ degrades safety: at $$\\alpha = 20$$ s, NMAC rates approach baseline levels as aggressive interventions disrupt the tactical conflict resolution sequences that the trained policy has already learned."
+      - type: figure
+        src: "/images/dasc/fig8-alpha-observation-filter.png"
+        width: 820
+        alt: "Observation filter NMACs and separation for alpha = 1, 5, 10, 20 s at Rmax = 0.7."
+        label: "Fig. 8"
+        caption: "Observation filtering is insensitive to velocity weighting $$\\alpha$$. All settings achieve comparable safety performance at $$R_{\\max} = 0.7$$, indicating that the lookahead horizon encoded in $$\\alpha$$ has secondary importance when positions are conservatively corrected."
+
+  # ------------------------------------------------------------------ Discussion
+  - id: discussion
+    title: "Discussion"
+    blocks:
+      - type: heading
+        text: "Why Observation Filtering Outperforms Action Filtering"
+      - type: text
+        text: |
+          The asymmetry in our results stems from a mismatch between the safety model that the barrier function
+          encodes and the safety model that the policy has learned. The barrier function evaluates a scalar
+          safety margin, instantaneous separation distance and closing rate, over a single time step. The
+          policy, by contrast, has learned multi-step conflict resolution strategies developed through training
+          and reinforcement learning's credit assignment. Action filtering overrides the policy's output using the
+          single-step barrier condition, and in doing so, disrupts these learned resolution strategies.
+          Observation filtering preserves the policy's decision authority, allowing these strategies to operate
+          on corrected inputs.
+
+          The discrete-time CBF constraint (5) asks whether the barrier will remain positive in the next step,
+          while the policy's learned behaviors address a different question: will this encounter evolve safely
+          over the horizon relevant to maneuvering dynamics? These questions align in simple geometries but
+          diverge in complex multi-agent scenarios where tactical conflict resolution decisions span multiple
+          time steps.
+
+          The sensitivity analysis reinforces this distinction. For action filtering, increasing $$\alpha$$
+          amplifies the closing-rate term in the barrier function, causing the CBF constraint to trigger on
+          geometrically benign encounters that the policy would resolve naturally. Observation filtering is
+          insensitive to $$\alpha$$ because the position correction dominates the worst-case estimate. Once each
+          agent is displaced by $$\delta_p = R_{\max}\kappa_p$$ toward the other, reducing apparent separation by
+          up to $$2\delta_p = 84$$ m at $$R_{\max} = 0.7$$, the closing-rate term provides only secondary
+          refinement.
+
+          These results do not imply that CBF-based action filtering is inherently ineffective for multi-agent
+          safety. Our setting differs in three aspects that compound the limitation: the barrier function is
+          hand-designed rather than learned, it is applied post-hoc to a policy trained without barrier
+          constraints, and the discrete action space limits the filter to coarse corrections. Action filtering
+          also retains one property that observation filtering lacks: it provides an explicit, certifiable
+          forward-invariance guarantee on the filtered action, independent of the policy's behavior. Observation
+          filtering, by contrast, inherits its safety properties from the policy and offers no such standalone
+          certificate.
+      - type: heading
+        text: "Relation to Training-Time Robustness"
+      - type: text
+        text: |
+          Our experiments evaluate observation filtering on a nominally trained policy that has never
+          encountered adversarial perturbations during training, so any safety improvement is attributable to
+          observation filtering rather than training-time robustness. A natural extension would evaluate
+          observation filtering on the adversarially robust policy of
+          [Zongo et al., CDC 2026](/publication/2026-cdc-robust-marl). We conjecture that the two mechanisms
+          are complementary: adversarial training shapes the policy's responses to perceived danger, while
+          observation filtering ensures the policy perceives danger even under degradation. Observation filtering
+          is not without cost: by presenting the policy with a worst-case view of the traffic state, the filter
+          induces conservative actions, i.e., earlier and more frequent decelerations, which can increase flight
+          time and reduce operational throughput, particularly at higher values of $$R_{\max}$$.
+      - type: heading
+        text: "Limitations"
+      - type: text
+        text: |
+          The GNSS degradation model assumes heading estimates are derived from magnetometer and inertial
+          sensors and remain accurate; an adversary capable of perturbing heading observations could defeat the
+          filter by making head-on encounters appear as crossings. The parameter $$R_{\max}$$ must bound actual
+          degradation: underestimating it yields insufficient conservatism, while overestimating it introduces
+          artifacts. Calibrating $$R_{\max}$$ to the operational GNSS environment is essential for deployment,
+          for instance $$R_{\max} \approx 0.7$$–$$1.0$$ for urban canyons or $$0.4$$–$$0.5$$ for suburban
+          environments. The approach also assumes that the policy generalizes appropriately to worst-case
+          observations. Finally, our evaluation compares the two filtering architectures against the unfiltered
+          nominal policy rather than against alternative runtime-safety paradigms such as Hamilton-Jacobi
+          reachability filters or learned recovery policies.
+
+related:
+  title: "Related Work"
+  items:
+    - title: "Robust Multi-Agent Reinforcement Learning for Small UAS Separation Assurance under GPS Degradation and Spoofing"
+      url: "/publication/2026-cdc-robust-marl"
+      venue: "IEEE CDC 2026"
+      text: "The training framework and separation policy used in this work, with training-time robustness to adversarial observation corruption."
+    - title: "Fine-Tuning Large Language Models for Cooperative Tactical Deconfliction of Small Unmanned Aerial Systems"
+      url: "/publication/2026-03-20-finetuning_llm_atc"
+      venue: "MEIS@CVPR 2026"

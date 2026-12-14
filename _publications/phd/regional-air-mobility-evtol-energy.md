@@ -1,6 +1,7 @@
 ---
-layout: research-project
+layout: research-paper
 project: ram-energy
+paper: ram-energy
 venue_short: "AIAA SciTech 2027"
 venue_type: "conference"
 title: "Energy-Coupled Assessment of Strategic and Tactical Deconfliction for Electric Regional Air Mobility"
@@ -26,7 +27,7 @@ bibtex: |
                  for Electric Regional Air Mobility},
     booktitle = {AIAA SciTech 2027 Forum},
     year      = {2027},
-    note      = {Accepted},
+    note      = {To appear},
     eprint    = {2612.14287},
     archivePrefix = {arXiv},
     primaryClass  = {eess.SY},

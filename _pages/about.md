@@ -14,6 +14,11 @@ redirect_from:
 <div class="timeline" markdown="1">
 
 <div class="tl" markdown="1">
+<span class="tl__date">Dec 2026</span>
+<div class="tl__body" markdown="span">Heading to Honolulu, Hawaii for **IEEE CDC 2026** (Dec 15–18) to present our work on *Robust Multi-Agent Reinforcement Learning for Small UAS Separation Assurance under GPS Degradation and Spoofing*, with Filippos Fotiadis, Ufuk Topcu, and Peng Wei. See the [project page]({{ '/publication/2026-cdc-robust-marl' | relative_url }}).</div>
+</div>
+
+<div class="tl" markdown="1">
 <span class="tl__date">Nov 2026</span>
 <div class="tl__body" markdown="span">Released the [project page]({{ '/publication/atc-trajectory-prediction' | relative_url }}), [code](https://github.com/Alex-Zongo/atc-trajectory-prediction), and an interactive demo for *Generative Aircraft Trajectory Prediction with Flow Matching Conditioned on Air Traffic Control Transcription*, from my visiting research at **UC Berkeley**. The model predicts an aircraft's next minute of flight from ADS-B and an imperfectly transcribed air traffic control advisory. Manuscript in preparation.</div>
 </div>
@@ -66,7 +71,7 @@ redirect_from:
 
 <div class="tl" markdown="1">
 <span class="tl__date">Apr 2026</span>
-<div class="tl__body" markdown="span">Presented [*eVTOL Aircraft Energy Consumption Estimation with Conflict Resolution in High-Density Airspaces*]({{ '/talks/2026-04-15-icns' | relative_url }}) at **ICNS 2026**, Herndon, Virginia. The paper received a **best-in-session** paper award.</div>
+<div class="tl__body" markdown="span">Presented [*eVTOL Aircraft Energy Overhead Estimation under Conflict Resolution in High-Density Airspaces*]({{ '/talks/2026-04-15-icns' | relative_url }}) at **ICNS 2026**, Herndon, Virginia. The paper received a **best-in-session** paper award.</div>
 </div>
 
 <div class="tl" markdown="1">

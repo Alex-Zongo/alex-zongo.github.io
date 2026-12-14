@@ -3,7 +3,8 @@ venue_short: "DASC 2026"
 venue_type: "conference"
 title: "Runtime Safety Filtering for Learned Small UAS Separation Policies under GNSS Degradation"
 collection: publications
-layout: research-project
+layout: research-paper
+paper: dasc
 project: dasc
 presentation: /talks/dasc-2026-runtime-safety-filtering
 featured: true
@@ -38,18 +39,17 @@ slidesurl: '/files/DASC.pdf'
 bibtexurl: #
 type: "accepted"
 status_label: "Presented · proceedings forthcoming"
-citation: 'Zongo, A., &amp; Wei, P. (2026). &quot;Runtime Safety Filtering for Learned Small UAS Separation Policies under GNSS Degradation.&quot; arXiv:2607.10014. Accepted at DASC 2026.'
+citation: 'Zongo, A., &amp; Wei, P. (2026). &quot;Runtime Safety Filtering for Learned Small UAS Separation Policies under GNSS Degradation.&quot; In <i>2026 AIAA DATC/IEEE 45th Digital Avionics Systems Conference (DASC)</i>, to appear. arXiv:2607.10014.'
 bibtex: |
-  @misc{zongo2026runtime,
-    title = {Runtime Safety Filtering for Learned Small UAS Separation
-             Policies under GNSS Degradation},
-    author = {Alex Zongo and Peng Wei},
-    year = {2026},
-    eprint = {2607.10014},
-    archivePrefix = {arXiv},
-    primaryClass = {cs.RO},
-    note = {Accepted at DASC 2026},
-    url = {https://arxiv.org/abs/2607.10014}
+  @inproceedings{zongo2026runtime,
+    title         = {Runtime Safety Filtering for Learned Small UAS Separation
+                     Policies under GNSS Degradation},
+    author        = {Alex Zongo and Peng Wei},
+    booktitle     = {2026 AIAA DATC/IEEE 45th Digital Avionics Systems Conference (DASC)},
+    year          = {2026},
+    note          = {To appear},
+    eprint        = {2607.10014},
+    archivePrefix = {arXiv}
   }
 ---
 

@@ -48,12 +48,16 @@ author_profile: true
   <div class="pub-stat"><span class="pub-stat__num">{{ n_upcoming }}</span><span class="pub-stat__label">To appear</span></div>
 </div>
 
-<div class="pub-filter" role="group" aria-label="Filter publications by topic">
+<div class="pub-filter pub-filter--topic" role="group" aria-label="Filter publications by topic">
   <span class="pub-filter__label">Topic</span>
   <button class="pub-chip is-active" data-topic="all" type="button" aria-pressed="true">All</button>
   {% for t in all_tags %}{% assign slug = t | downcase | replace: ' & ', '-and-' | replace: ' ', '-' %}
   <button class="pub-chip" data-topic="{{ slug }}" type="button" aria-pressed="false">{{ t }}</button>{% endfor %}
   <span class="pub-filter__count" aria-live="polite"></span>
+</div>
+<div class="pub-filter pub-filter--author" role="group" aria-label="Filter publications by authorship">
+  <span class="pub-filter__label">Author</span>
+  <button class="pub-chip pub-chip--toggle" data-first-toggle type="button" aria-pressed="false">First-author only</button>
 </div>
 
 <div class="pub-list">
@@ -80,6 +84,6 @@ author_profile: true
 </section>
 {% endif %}
 
-<p class="pub-empty" hidden>No publications match this topic.</p>
+<p class="pub-empty" hidden>No publications match these filters.</p>
 
 </div>
