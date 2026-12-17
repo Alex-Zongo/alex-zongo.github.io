@@ -31,6 +31,8 @@ affiliations:
   - id: 3
     name: "New Mexico State University"
 
+pdfurl: "https://arxiv.org/pdf/2612.14287"
+
 teaser:
   - type: iframe
     src: /demos/ram-terminal/index.html

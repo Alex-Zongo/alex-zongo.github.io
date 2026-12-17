@@ -44,6 +44,8 @@ affiliations:
   - id: 6
     name: "University of California, Berkeley"
 
+pdfurl: "https://arxiv.org/pdf/2612.19422"
+
 teaser:
   - type: iframe
     src: /demos/atc-traj/index.html

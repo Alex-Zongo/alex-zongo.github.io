@@ -1,5 +1,6 @@
 {% include base_path %}
 <section class="home-hero" aria-label="Research theme">
+  <script>try { if (sessionStorage.getItem("hh-intro")) document.currentScript.parentElement.classList.add("is-seen"); else sessionStorage.setItem("hh-intro", "1"); } catch (e) {}</script>
   <svg class="home-hero__sky" viewBox="0 0 1200 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
       <linearGradient id="hh-dusk" x1="0" y1="0" x2="0" y2="1">
@@ -24,10 +25,19 @@
   </svg>
   <canvas class="home-hero__flock" aria-hidden="true"></canvas>
   <div class="home-hero__inner">
-    <a class="home-hero__theme" href="{{ '/research/' | relative_url }}">
+    <div class="home-hero__theme">
+      <div class="home-hero__eq home-hero__eq--obj" tabindex="0" title="Click to replay" aria-describedby="home-hero-eq-note">{% include hero-eq-obj.svg %}</div>
       <h1 class="home-hero__title">Between Learning and Guarantees</h1>
+      <div class="home-hero__eq home-hero__eq--con" tabindex="0" title="Click to replay" aria-describedby="home-hero-eq-note">{% include hero-eq-con.svg %}</div>
       <p class="home-hero__sub">Safe and robust decision-making for learning multi-agent systems</p>
-    </a>
+      <p class="visually-hidden" id="home-hero-eq-note">Hover or focus the constraint to show each bird's protected zone in the flock behind. Click or press Enter on either line of the equation to replay how it is written.</p>
+    </div>
+  </div>
+  <div class="home-hero__readout" aria-hidden="true">
+    <span class="home-hero__readout-line"><span data-hh="n">N</span> agents, each sees its 14 nearest neighbours</span>
+    <span class="home-hero__readout-line">min&#8201;&#8214;<i>p</i><sub><i>i</i></sub> &minus; <i>p</i><sub><i>j</i></sub>&#8214; = <span data-hh="min">&ndash;</span> &ge; <i>d</i><sub>sep</sub> = <span data-hh="d">5.0</span> <span class="home-hero__ok" data-hh="ok">&#10003;</span></span>
+    <span class="home-hero__readout-hint">move through the flock and/or click to send a gust</span>
+    <!-- <span class="home-hero__readout-hint">click the equation to replay it</span> -->
   </div>
   <a class="home-hero__go" href="{{ '/research/' | relative_url }}">Dive into my research <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
   <a class="home-hero__scroll" href="#home-bio" aria-label="Scroll down to the introduction"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></a>
