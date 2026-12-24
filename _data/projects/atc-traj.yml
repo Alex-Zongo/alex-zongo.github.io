@@ -9,8 +9,8 @@ demo:
   autoheight: true
   height: 1100
   label: "Interactive demo"
-  alt: "Interactive demo: recorded flights on one day, synthetic ATC transmissions, and the predicted trajectories"
-  caption: "Recorded flights from one day with synthetic ATC transmissions on their shared frequency. For each transmission, recipient identification picks the addressed aircraft, SBM sampling + CTP predicts the next 60 s of every aircraft, and the view follows the recipient so its prediction can be compared with the trajectory it flew. The other tabs show one transmission at a time and compare models. Predictions were computed in advance with the paper's models; to type your own transmissions, run the demo from the repository."
+  alt: "Interactive demo: aircraft on one sector frequency, transcribed ATC advisories, and the predicted trajectories"
+  caption: "Recorded flights with synthetic ATC advisories on one sector frequency. For each advisory, the semantic belief model reads the transcript, identifies the addressed aircraft and samples semantic interpretations. The trajectory model then generates the aircraft's predicted trajectories by flow matching, one colour per interpretation, with the regions where it should be 20, 40 and 60 s later. Pause to zoom, pan and isolate an interpretation. Predictions were computed in advance with the paper's models."
 metrics:
   - value: "92%"
     label: "of the improvement over ADS-B-only prediction that the semantic label gives, retained from the imperfect transcript (synthetic test set)"
