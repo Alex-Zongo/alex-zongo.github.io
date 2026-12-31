@@ -58,7 +58,7 @@ teaser:
     autoheight: true
     height: 1100
     alt: "Interactive demo: aircraft on one sector frequency, transcribed ATC advisories, and the predicted trajectories"
-    caption: "Interactive demo. Recorded flights with synthetic ATC advisories on one sector frequency. For each advisory, the semantic belief model reads the transcript, identifies the addressed aircraft and samples semantic interpretations. The trajectory model then generates the aircraft's predicted trajectories by flow matching, one colour per interpretation, with the regions where it should be 20, 40 and 60 s later. Pause to zoom, pan and isolate an interpretation. Predictions were computed in advance with the models evaluated in the paper."
+    caption: "Interactive demo. Recorded flights with synthetic ATC advisories on one sector frequency. For each advisory, the Semantic Belief Model reads the transcript, identifies the addressed aircraft and samples semantic interpretations. The Trajectory Predictor then generates the aircraft's predicted trajectories by flow matching, one colour per interpretation, with the regions where it should be 20, 40 and 60 s later. Pause to zoom, pan and isolate an interpretation. Predictions were computed in advance with the models evaluated in the paper."
 
 abstract: >
   Air traffic control (ATC) advisories often determine how an aircraft maneuvers. In this work, we study
