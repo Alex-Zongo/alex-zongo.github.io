@@ -121,7 +121,7 @@ aside{display:flex;flex-direction:column;gap:10px}
     </div>
   </aside>
 </main>
-<p class="note">Scenes are synthetic test cases built from recorded flights and generated advisories. Predictions were computed in advance with the semantic belief model and the trajectory model of the arXiv version. <a href="classic/" style="color:#8cc4f0">Previous version of this demo</a>.</p>
+<p class="note">Scenes are synthetic test cases built from recorded flights and generated advisories, chosen to show misheard and lost callsigns. Predictions were computed in advance with the models evaluated in the paper. <a href="classic/" style="color:#8cc4f0">Previous demo, with the models of the first arXiv version</a>.</p>
 <script src="ops_data.js"></script>
 <script>
 {
@@ -455,12 +455,12 @@ function tick(now) {
   if (S.pipe) {
     const p = S.pipe, e = reduce ? 99 : (now - p.t0) / 1000;
     let k = 0, acc = 0; while (k < PHASES.length && e >= acc + PHASES[k]) { acc += PHASES[k]; k++; }
-    if (k !== p.k && k < 4) stage(p.tx, k);
+    for (let j = p.k + 1; j <= Math.min(k, 3); j++) stage(p.tx, j);   // also fills the steps that "Next transmission" skips
     p.k = k;
     const ctpEnd = PHASES[0] + PHASES[1] + PHASES[2] + PHASES[3];
     p.fan = Math.max(0, Math.min(1, (e - (ctpEnd - 1.2)) / 1.2));
     p.reg = Math.max(0, Math.min(1, (e - ctpEnd) / PHASES[4]));
-    if (k >= PHASES.length) { $("c-ctp").className = "card done"; S.pipe = null; }
+    if (k >= PHASES.length) { $("c-ctp").className = "card done"; S.build = {tx: p.tx, t0: -1e9}; S.pipe = null; }
   } else if (S.play) {
     const t1 = Math.min(sc.tmax, S.t + dt * S.speed);
     const tx = sc.transmissions.find((x) => x.featured && !S.seen.has(x) && x.t > S.t - 1e-6 && x.t <= t1);
