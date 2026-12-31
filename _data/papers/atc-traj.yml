@@ -17,17 +17,17 @@ authors:
     affil: [4]
   - name: "Emir Torun"
     affil: [5]
+  - name: "Mahyar Ghazanfari"
+    url: "https://mahyar-gh79.github.io/"
+    affil: [1]
+  - name: "Seokbin Yoon"
+    affil: [1]
   - name: "Nathan McNaughton"
     url: "https://funginstitute.berkeley.edu/people/nate-mcnaughton/"
     affil: [6]
   - name: "Alexandre Bayen"
     url: "https://bayen.berkeley.edu/alex-bayen"
     affil: [6]
-  - name: "Seokbin Yoon"
-    affil: [1]
-  - name: "Mahyar Ghazanfari"
-    url: "https://mahyar-gh79.github.io/"
-    affil: [1]
   - name: "Peng Wei"
     url: "https://web.seas.gwu.edu/pwei/"
     affil: [1]
